@@ -181,7 +181,12 @@ function medidasSemana(weekData) {
     const n = String(d.multiplicacion.multiplicador).length;
     return n > 1 ? n : 0;
   }));
-  const filasDiv = Math.max(DIV_MIN_LINES, ...weekData.map((d) => 1 + d.division.pasos.length));
+  // Hueco para la división: el método largo (escribiendo cada resta)
+  // necesita unas dos líneas por cifra del dividendo más el resto.
+  const filasDiv = Math.max(
+    DIV_MIN_LINES,
+    ...weekData.map((d) => Math.max(1 + d.division.pasos.length, 2 * String(d.division.dividendo).length + 2))
+  );
   return { maxSumandos, filasMult, filasDiv };
 }
 
