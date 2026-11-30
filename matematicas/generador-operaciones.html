@@ -50,7 +50,8 @@
               <label for="opgen-suma-count">Número de sumandos</label>
               <select id="opgen-suma-count" class="generator-select">
                 <option value="2">2 sumandos</option>
-                <option value="3" selected>3 sumandos</option>
+                <option value="3">3 sumandos</option>
+                <option value="alternar" selected>Alternar: 2 (L, X, V) y 3 (M, J)</option>
               </select>
             </div>
             <div class="opgen-digit-row">
@@ -109,6 +110,13 @@
                 <select id="opgen-div-divisor" class="generator-select"></select>
               </div>
             </div>
+            <div class="generator-field">
+              <label for="opgen-div-restas">Soluciones de la división</label>
+              <select id="opgen-div-restas" class="generator-select">
+                <option value="si" selected>Con las restas escritas (método largo)</option>
+                <option value="no">Solo los restos parciales (método abreviado)</option>
+              </select>
+            </div>
           </div>
 
         </div>
@@ -122,7 +130,7 @@
         <div id="opgen-preview-wrap" style="display:none;">
           <div class="actions-row">
             <button class="btn btn-secondary" id="opgen-toggle-solutions">Mostrar soluciones</button>
-            <button class="btn btn-secondary" id="opgen-download-btn">Descargar en Word (ficha + soluciones)</button>
+            <button class="btn btn-secondary" id="opgen-download-btn">Descargar en Word (ficha + soluciones en la 2ª hoja)</button>
           </div>
           <div class="opgen-preview-scroll">
             <div class="opgen-week-table" id="opgen-preview"></div>
