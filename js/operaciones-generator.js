@@ -15,7 +15,10 @@
 const MONO_FONT = "Consolas";
 const DAY_NAMES = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES"];
 const SOL_COLOR = "C00000";
-const NBSP = "\u00A0";
+// Espacio de cifra (U+2007): mide lo mismo que un dígito y no se
+// recorta al final de una línea alineada a la derecha (varios
+// espacios duros seguidos sí se juntan en algunos procesadores).
+const NBSP = "\u2007";
 // Líneas mínimas que ocupa la división (enunciado + hueco para la
 // casita), igual en todos los días para que las columnas cuadren.
 const DIV_MIN_LINES = 6;
@@ -89,6 +92,49 @@ function generarMultiplicacion(digitsA, digitsB) {
   };
 }
 
+// Pasos de la división por el método largo (con las restas), tal y
+// como se escribe en
+// el cuaderno: debajo de cada dividendo parcial se resta el producto
+// (cifra del cociente × divisor) y debajo queda el resto con la cifra
+// que se baja. Cada fila guarda la columna (índice de la cifra del
+// dividendo) donde termina, para colocarla debajo de esa cifra.
+// Si al bajar una cifra el número no llega al divisor, en el
+// cociente va un 0 y se baja la siguiente en la misma fila, sin
+// restar (por eso pueden salir filas como "101" o "001").
+// La última fila es siempre el resto.
+function pasosDivisionConRestas(dividendo, divisor) {
+  const cifras = String(dividendo);
+  let i = 0;
+  let valor = 0;
+  while (i < cifras.length && valor < divisor) {
+    valor = valor * 10 + Number(cifras[i]);
+    i++;
+  }
+  let fin = i - 1;
+  const filas = [];
+  for (;;) {
+    const producto = Math.floor(valor / divisor) * divisor;
+    filas.push({ texto: String(producto), fin, resta: true });
+    const resto = valor - producto;
+    if (i >= cifras.length) {
+      filas.push({ texto: String(resto), fin });
+      break;
+    }
+    let texto = String(resto);
+    valor = resto;
+    do {
+      texto += cifras[i];
+      valor = valor * 10 + Number(cifras[i]);
+      i++;
+    } while (valor < divisor && i < cifras.length);
+    fin = i - 1;
+    filas.push({ texto, fin });
+    // Se acabaron las cifras sin llegar al divisor: esa fila es el resto.
+    if (valor < divisor) break;
+  }
+  return filas;
+}
+
 // Pasos de la división por el método abreviado (el habitual en
 // Primaria): solo se escriben los restos parciales con la cifra que
 // se baja. Cada fila guarda la columna (índice de la cifra del
@@ -96,7 +142,7 @@ function generarMultiplicacion(digitsA, digitsB) {
 // Si al bajar una cifra el número no llega al divisor, en el
 // cociente va un 0 y se baja la siguiente en la misma fila.
 // La última fila es siempre el resto.
-function pasosDivision(dividendo, divisor) {
+function pasosDivisionAbreviada(dividendo, divisor) {
   const cifras = String(dividendo);
   let i = 0;
   let actual = 0;
@@ -124,7 +170,9 @@ function pasosDivision(dividendo, divisor) {
   return filas;
 }
 
-function generarDivision(digitsDividendo, digitsDivisor) {
+// conRestas: las soluciones muestran cada resta (método largo) o solo
+// los restos parciales (método abreviado).
+function generarDivision(digitsDividendo, digitsDivisor, conRestas) {
   let dividendo;
   let divisor;
   // El dividendo nunca menor que el divisor (cociente 0 no tiene
@@ -138,7 +186,7 @@ function generarDivision(digitsDividendo, digitsDivisor) {
     divisor,
     cociente: Math.floor(dividendo / divisor),
     resto: dividendo % divisor,
-    pasos: pasosDivision(dividendo, divisor),
+    pasos: conRestas ? pasosDivisionConRestas(dividendo, divisor) : pasosDivisionAbreviada(dividendo, divisor),
   };
 }
 
@@ -157,7 +205,7 @@ function generarSemana(config) {
       suma: generarSuma(cifrasSumaDelDia(config.sumaDigits, i)),
       resta: generarResta(config.restaDigits.minuendo, config.restaDigits.sustraendo),
       multiplicacion: generarMultiplicacion(config.multiplicacionDigits.multiplicando, config.multiplicacionDigits.multiplicador),
-      division: generarDivision(config.divisionDigits.dividendo, config.divisionDigits.divisor),
+      division: generarDivision(config.divisionDigits.dividendo, config.divisionDigits.divisor, config.divisionDigits.conRestas !== false),
     });
   }
   return dias;
@@ -234,8 +282,8 @@ function layoutMultiplicacion(data, medidas, show) {
     const p = parciales[k];
     const esUltimo = k === parciales.length - 1;
     if (p) {
-      // Espacios duros a la derecha: con alineación a la derecha Word
-      // ignora los espacios normales del final.
+      // Espacios de cifra a la derecha: con alineación a la derecha
+      // los espacios normales del final se ignoran.
       items.push(line([{ text: String(p.valor) + NBSP.repeat(p.desplazamiento), sol: true, underline: esUltimo }], { after: esUltimo ? 80 : 0 }));
     } else {
       items.push(blankLine({ after: 0 }));
@@ -256,24 +304,31 @@ function layoutDivision(data, medidas, show) {
   const dividendo = String(data.dividendo);
   const cociente = String(data.cociente);
   const anchoCasita = Math.max(String(data.divisor).length, cociente.length);
+  // Con restas, una columna libre a la izquierda para el signo "-" de
+  // la primera resta, que va delante de la primera cifra del dividendo.
+  const MARGEN = data.pasos.some((p) => p.resta) ? 1 : 0;
+  const colocar = (texto, fin) => texto.padStart(MARGEN + fin + 1);
   // Fila 1: dividendo │ divisor (subrayado hasta el ancho del cociente).
   items.push(line([
-    { text: `${dividendo} │` },
+    { text: " ".repeat(MARGEN) + `${dividendo} │` },
     { text: String(data.divisor).padEnd(anchoCasita, NBSP), underline: true },
   ], { align: "left", after: 0 }));
-  // Fila 2: primer resto parcial │ cociente. Resto de filas debajo,
-  // cada una terminando bajo la cifra que se bajó.
+  // Fila 2: primera resta (o primer resto, sin restas) │ cociente.
+  // Debajo, el resto con la cifra bajada, la siguiente resta
+  // (subrayada, como la raya de la resta) y así hasta el resto final.
   data.pasos.forEach((paso, k) => {
-    const texto = paso.texto.padStart(paso.fin + 1);
+    const texto = colocar(paso.resta ? "-" + paso.texto : paso.texto, paso.fin);
+    const inicio = texto.length - texto.trimStart().length;
+    const segs = [];
+    if (inicio > 0) segs.push({ text: texto.slice(0, inicio) });
+    segs.push({ text: texto.slice(inicio), sol: true, underline: !!paso.resta });
     if (k === 0) {
-      items.push(line([
-        { text: texto.padEnd(dividendo.length) + " ", sol: true },
-        { text: "│" },
-        { text: cociente, sol: true },
-      ], { align: "left", after: 0 }));
-    } else {
-      items.push(line([{ text: texto, sol: true }], { align: "left", after: 0 }));
+      const relleno = MARGEN + dividendo.length - texto.length;
+      segs.push({ text: " ".repeat(Math.max(0, relleno)) + " " });
+      segs.push({ text: "│" });
+      segs.push({ text: cociente, sol: true });
     }
+    items.push(line(segs, { align: "left", after: 0 }));
   });
   for (let k = 1 + data.pasos.length; k < medidas.filasDiv; k++) items.push(blankLine({ align: "left", after: 0 }));
   items.push({ type: "answer", show: true, cociente, resto: String(data.resto) });

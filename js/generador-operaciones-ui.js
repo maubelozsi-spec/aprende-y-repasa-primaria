@@ -119,6 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
       divisionDigits: {
         dividendo: Number(document.getElementById("opgen-div-dividendo").value),
         divisor: Number(divDivisorSelect.value),
+        conRestas: document.getElementById("opgen-div-restas").value === "si",
       },
     };
   }
