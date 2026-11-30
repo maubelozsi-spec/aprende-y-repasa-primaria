@@ -46,18 +46,21 @@ document.addEventListener("DOMContentLoaded", () => {
     return select;
   }
 
-  fillDigitSelect("opgen-suma-d1", 1, 4, 2);
-  fillDigitSelect("opgen-suma-d2", 1, 4, 3);
-  fillDigitSelect("opgen-suma-d3", 1, 4, 1);
-  fillDigitSelect("opgen-resta-minuendo", 2, 6, 4);
-  fillDigitSelect("opgen-resta-sustraendo", 1, 6, 3);
-  fillDigitSelect("opgen-mult-multiplicando", 1, 4, 3);
+  // Valores por defecto tomados de la ficha de 5º revisada por el
+  // docente: sumas y restas de 5 cifras, multiplicación 4×2 y
+  // división de 4 cifras entre 2.
+  fillDigitSelect("opgen-suma-d1", 1, 6, 5);
+  fillDigitSelect("opgen-suma-d2", 1, 6, 4);
+  fillDigitSelect("opgen-suma-d3", 1, 6, 4);
+  fillDigitSelect("opgen-resta-minuendo", 2, 6, 5);
+  fillDigitSelect("opgen-resta-sustraendo", 1, 6, 5);
+  fillDigitSelect("opgen-mult-multiplicando", 1, 5, 4);
   fillDigitSelect("opgen-mult-multiplicador", 1, 3, 2);
-  fillDigitSelect("opgen-div-dividendo", 2, 5, 4);
-  fillDigitSelect("opgen-div-divisor", 1, 3, 1);
+  fillDigitSelect("opgen-div-dividendo", 2, 6, 4);
+  fillDigitSelect("opgen-div-divisor", 1, 3, 2);
 
   function updateSumaCount() {
-    sumaD3Field.style.display = sumaCountSelect.value === "3" ? "" : "none";
+    sumaD3Field.style.display = sumaCountSelect.value === "2" ? "none" : "";
   }
   sumaCountSelect.addEventListener("change", updateSumaCount);
   updateSumaCount();
@@ -74,6 +77,19 @@ document.addEventListener("DOMContentLoaded", () => {
   restaMinuendoSelect.addEventListener("change", capSustraendo);
   capSustraendo();
 
+  // El divisor no puede tener más cifras que el dividendo.
+  const divDividendoSelect = document.getElementById("opgen-div-dividendo");
+  const divDivisorSelect = document.getElementById("opgen-div-divisor");
+  function capDivisor() {
+    const maxAllowed = Number(divDividendoSelect.value);
+    [...divDivisorSelect.options].forEach((opt) => {
+      opt.disabled = Number(opt.value) > maxAllowed;
+    });
+    if (Number(divDivisorSelect.value) > maxAllowed) divDivisorSelect.value = String(maxAllowed);
+  }
+  divDividendoSelect.addEventListener("change", capDivisor);
+  capDivisor();
+
   cursoBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       cursoBtns.forEach((b) => b.classList.remove("active"));
@@ -83,8 +99,13 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function readConfig() {
-    const sumaDigits = [Number(document.getElementById("opgen-suma-d1").value), Number(document.getElementById("opgen-suma-d2").value)];
-    if (sumaCountSelect.value === "3") sumaDigits.push(Number(document.getElementById("opgen-suma-d3").value));
+    const d1 = Number(document.getElementById("opgen-suma-d1").value);
+    const d2 = Number(document.getElementById("opgen-suma-d2").value);
+    const d3 = Number(document.getElementById("opgen-suma-d3").value);
+    let sumaDigits;
+    if (sumaCountSelect.value === "alternar") sumaDigits = { alternar: true, dos: [d1, d2], tres: [d1, d2, d3] };
+    else if (sumaCountSelect.value === "3") sumaDigits = [d1, d2, d3];
+    else sumaDigits = [d1, d2];
     return {
       sumaDigits,
       restaDigits: {
@@ -97,82 +118,52 @@ document.addEventListener("DOMContentLoaded", () => {
       },
       divisionDigits: {
         dividendo: Number(document.getElementById("opgen-div-dividendo").value),
-        divisor: Number(document.getElementById("opgen-div-divisor").value),
+        divisor: Number(divDivisorSelect.value),
+        conRestas: document.getElementById("opgen-div-restas").value === "si",
       },
     };
   }
 
-  function monoLine(text, bold) {
-    const div = document.createElement("div");
-    div.className = "opgen-mono-line" + (bold ? " bold" : "");
-    div.textContent = text;
-    return div;
-  }
-
-  function opBlock(labelText) {
-    const block = document.createElement("div");
-    block.className = "opgen-op-block";
-    const label = document.createElement("div");
-    label.className = "opgen-op-label";
-    label.textContent = labelText;
-    block.appendChild(label);
-    return block;
-  }
-
-  function renderSuma(data, show) {
-    const block = opBlock("Suma");
-    data.addends.forEach((n, i) => {
-      const isLast = i === data.addends.length - 1;
-      block.appendChild(monoLine(isLast ? `+ ${n}` : `${n}`));
-    });
-    block.appendChild(monoLine("_".repeat(String(data.total).length + 2)));
-    block.appendChild(show ? monoLine(String(data.total), true) : monoLine(" "));
-    return block;
-  }
-
-  function renderResta(data, show) {
-    const block = opBlock("Resta");
-    block.appendChild(monoLine(String(data.minuendo)));
-    block.appendChild(monoLine(`- ${data.sustraendo}`));
-    block.appendChild(monoLine("_".repeat(String(data.minuendo).length + 2)));
-    block.appendChild(show ? monoLine(String(data.resultado), true) : monoLine(" "));
-    return block;
-  }
-
-  function renderMultiplicacion(data, show) {
-    const block = opBlock("Multiplicación");
-    block.appendChild(monoLine(String(data.multiplicando)));
-    block.appendChild(monoLine(`× ${data.multiplicador}`));
-    const scratch = document.createElement("div");
-    scratch.className = "opgen-mult-scratch";
-    block.appendChild(scratch);
-    block.appendChild(monoLine("_".repeat(String(data.resultado).length + 2)));
-    block.appendChild(show ? monoLine(String(data.resultado), true) : monoLine(" "));
-    return block;
-  }
-
-  function renderDivision(data, show) {
-    const block = opBlock("División");
-    const expr = document.createElement("div");
-    expr.className = "opgen-div-expr";
-    expr.textContent = `${data.dividendo} ÷ ${data.divisor}`;
-    block.appendChild(expr);
-    const scratch = document.createElement("div");
-    scratch.className = "opgen-div-scratch";
-    block.appendChild(scratch);
-    const answer = document.createElement("div");
-    answer.className = "opgen-div-answer";
-    if (show) {
-      answer.innerHTML = `<strong>Cociente:</strong> ${data.cociente} &nbsp; <strong>Resto:</strong> ${data.resto}`;
-    } else {
-      answer.innerHTML = `<strong>Cociente:</strong> ________ &nbsp; <strong>Resto:</strong> ________`;
+  // La vista previa pinta el mismo modelo de líneas que el Word
+  // (layoutDia en operaciones-generator.js), así que lo que se ve es
+  // lo que se imprime.
+  function renderItem(item) {
+    const el = document.createElement("div");
+    switch (item.type) {
+      case "label":
+        el.className = "opgen-op-label";
+        el.textContent = item.text;
+        return el;
+      case "sep":
+        el.className = "opgen-sep";
+        return el;
+      case "divExpr":
+        el.className = "opgen-div-expr";
+        el.textContent = item.text;
+        return el;
+      case "answer":
+        el.className = "opgen-div-answer";
+        el.innerHTML = item.show
+          ? `<strong>Cociente:</strong> <span class="opgen-sol"><strong>${item.cociente}</strong></span><br><strong>Resto:</strong> <span class="opgen-sol"><strong>${item.resto}</strong></span>`
+          : `<strong>Cociente:</strong> ________ &nbsp; <strong>Resto:</strong> ________`;
+        return el;
+      default:
+        el.className = "opgen-mono-line" + (item.align === "left" ? " left" : "");
+        item.segs.forEach((seg) => {
+          const span = document.createElement("span");
+          span.textContent = seg.text;
+          if (seg.underline) span.classList.add("opgen-u");
+          if (seg.sol) span.classList.add("opgen-sol");
+          if (seg.bold) span.classList.add("opgen-b");
+          el.appendChild(span);
+        });
+        return el;
     }
-    block.appendChild(answer);
-    return block;
   }
 
   function renderPreview(weekData, show) {
     previewEl.innerHTML = "";
+    const medidas = medidasSemana(weekData);
     weekData.forEach((dayOps, i) => {
       const col = document.createElement("div");
       col.className = "opgen-day-col";
@@ -182,10 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
       col.appendChild(header);
       const body = document.createElement("div");
       body.className = "opgen-day-body";
-      body.appendChild(renderSuma(dayOps.suma, show));
-      body.appendChild(renderResta(dayOps.resta, show));
-      body.appendChild(renderMultiplicacion(dayOps.multiplicacion, show));
-      body.appendChild(renderDivision(dayOps.division, show));
+      layoutDia(dayOps, medidas, show).forEach((item) => body.appendChild(renderItem(item)));
       col.appendChild(body);
       previewEl.appendChild(col);
     });
@@ -220,8 +208,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   downloadBtn.addEventListener("click", () => {
     if (!currentResult) return;
-    downloadBlob(currentResult.fichaBlob, `operaciones_basicas_${curso}.docx`);
-    if (!verSoluciones) return;
-    setTimeout(() => downloadBlob(currentResult.solucionesBlob, `soluciones_operaciones_basicas_${curso}.docx`), 400);
+    // Un solo archivo: con soluciones en la 2ª página si la clase
+    // puede verlas; si no, solo la ficha.
+    downloadBlob(verSoluciones ? currentResult.completoBlob : currentResult.fichaBlob, `operaciones_basicas_${curso}.docx`);
   });
 });

@@ -2172,17 +2172,6 @@ table.rules-table tr:last-child td {
   padding: 12px;
 }
 
-.opgen-op-block {
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px dashed var(--border);
-}
-
-.opgen-op-block:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-}
-
 .opgen-op-label {
   font-weight: 700;
   font-size: 13px;
@@ -2196,27 +2185,37 @@ table.rules-table tr:last-child td {
   font-size: 14px;
   white-space: pre;
   line-height: 1.5;
+  min-height: 1.5em;
 }
 
-.opgen-mono-line.bold {
+.opgen-mono-line.left {
+  text-align: left;
+}
+
+.opgen-u {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.opgen-b {
   font-weight: 700;
-  color: var(--color-teal);
 }
 
-.opgen-mult-scratch {
-  height: 44px;
+.opgen-sol {
+  color: #c00000;
+}
+
+.opgen-sep {
+  height: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
 }
 
 .opgen-div-expr {
   font-weight: 700;
   font-size: 14px;
-  margin-bottom: 6px;
-}
-
-.opgen-div-scratch {
-  height: 64px;
-  border-left: 1px dotted var(--border-strong);
-  margin-bottom: 6px;
+  line-height: 1.5;
 }
 
 .opgen-div-answer {
