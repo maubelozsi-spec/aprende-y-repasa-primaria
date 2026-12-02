@@ -878,3 +878,28 @@ body { font-size: 14px; }
    hoja final en blanco. */
 .pdf-practica .pdf-pagina:last-child { height: 1112px; }
 @media print { body.imprimiendo-practica .pdf-pagina:last-child { height: 296mm; } }
+
+/* Plástica: notas de trabajos por grupo. */
+.col-plastica { display: flex; flex-direction: column; }
+.pl-titulo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pl-titulo h2 { margin: 0; font-size: 1.15rem; }
+.col-plastica .nota-pie { margin: 2px 0 6px; font-size: .74rem; }
+.tabla-plastica { border-collapse: collapse; font-size: .86rem; }
+.tabla-plastica th, .tabla-plastica td { border: 1px solid var(--rejilla); padding: 0; text-align: center; }
+.tabla-plastica thead th { position: sticky; top: 0; z-index: 2; background: var(--superficie-2); vertical-align: bottom; }
+.tabla-plastica tfoot td, .tabla-plastica tfoot th { position: sticky; bottom: 0; z-index: 1; padding: 3px 6px; font-weight: 800; background: var(--superficie); }
+.tabla-plastica .pl-num { width: 44px; padding: 0 6px; background: var(--superficie-2); font-weight: 800; }
+.pl-trabajo { min-width: 92px; max-width: 130px; }
+.pl-nombre { font: inherit; font-size: .74rem; font-weight: 700; color: var(--texto-2); background: none; border: 0; padding: 6px 6px; width: 100%; cursor: pointer; line-height: 1.2; }
+.pl-nombre:hover { color: var(--primario); text-decoration: underline; }
+.pl-media { min-width: 60px; font-weight: 800; padding: 0 6px; }
+.pl-celda { font: inherit; font-weight: 700; width: 100%; min-width: 64px; height: 24px; border: 0; text-align: center; background: transparent; color: var(--texto); }
+.pl-celda:focus { outline: 2px solid var(--primario); outline-offset: -2px; }
+.pl-celda.nota-sus, .pl-celda.nota-b, .pl-celda.nota-n, .pl-celda.nota-sb { font-weight: 800; }
+.pl-celda.pl-cero { font-style: italic; }
+.pl-celda.pl-excluida { color: var(--texto-3); }
+.pl-celda:invalid { box-shadow: inset 0 0 0 2px var(--sus-bg); }
+.tabla-plastica .pl-celda.nota-sus, .tabla-plastica tfoot td.nota-sus { background: var(--sus-bg); color: var(--sus-tx); }
+.tabla-plastica .pl-celda.nota-b, .tabla-plastica tfoot td.nota-b { background: var(--b-bg); color: var(--b-tx); }
+.tabla-plastica .pl-celda.nota-n, .tabla-plastica tfoot td.nota-n { background: var(--n-bg); color: var(--n-tx); }
+.tabla-plastica .pl-celda.nota-sb, .tabla-plastica tfoot td.nota-sb { background: var(--sb-bg); color: var(--sb-tx); }
