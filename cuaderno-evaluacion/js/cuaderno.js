@@ -1551,7 +1551,7 @@ import "../../js/auth.js";
       h("div", { class: "fila-titulo fila-sda" }, [areaSeg, chips]),
       h("div", { class: "fila-titulo practica-cab" }, [
         h("div", {}, [
-          h("h2", { text: "Práctica docente · " + nombreArea(area) + " · " + etqPn(pn) }),
+          h("h2", { text: "Ev.SdA · " + nombreArea(area) + " · " + etqPn(pn) + " · valoración de la práctica docente" }),
           h("p", { class: "nota-pie", text: metaPrueba(area, pn).titulo + (d.fecha ? " · última valoración: " + fechaLarga(d.fecha) : "") + ". Pulsa el nivel de cada indicador (vuelve a pulsarlo para quitarlo)." }),
         ]),
         h("div", { class: "acciones" }, [
