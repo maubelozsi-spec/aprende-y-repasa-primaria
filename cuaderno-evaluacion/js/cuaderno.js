@@ -72,7 +72,7 @@ import "../../js/auth.js";
 
   // Cada cuenta empieza con su cuaderno vacío.
   function estadoInicial() {
-    return { version: 1, grupo: "", alumnos: {}, registros: {}, plantillas: {}, medidas: {}, tutoria: {}, seneca: {}, tareas: [], practica: {}, ultimaCopia: null };
+    return { version: 1, grupo: "", alumnos: {}, registros: {}, plantillas: {}, medidas: {}, tutoria: {}, seneca: {}, tareas: [], practica: {}, plastica: null, ultimaCopia: null };
   }
   var GRUPO_ORIGINAL = "5.º C · 2026-27";
 
@@ -111,6 +111,7 @@ import "../../js/auth.js";
       s.seneca = m.seneca || {};
       s.tareas = m.tareas || [];
       s.practica = m.practica || {};
+      s.plastica = m.plastica || null;
       if (m.numAlumnos) s.numAlumnos = m.numAlumnos;
     }
     res[1].forEach(function (d) {
@@ -163,7 +164,7 @@ import "../../js/auth.js";
     pendientes = {};
     var lote = writeBatch(db);
     claves.forEach(function (k) {
-      if (k === "meta") lote.set(base(), { grupo: S.grupo || "", numAlumnos: nAlumnos(), plantillas: S.plantillas, seneca: S.seneca || {}, tareas: S.tareas || [], practica: S.practica || {}, ultimaCopia: S.ultimaCopia || null, actualizado: serverTimestamp() });
+      if (k === "meta") lote.set(base(), { grupo: S.grupo || "", numAlumnos: nAlumnos(), plantillas: S.plantillas, seneca: S.seneca || {}, tareas: S.tareas || [], practica: S.practica || {}, plastica: S.plastica || null, ultimaCopia: S.ultimaCopia || null, actualizado: serverTimestamp() });
       else lote.set(doc(base(), "alumnos", k), docAlumno(k));
     });
     guardando = true;
@@ -417,6 +418,7 @@ import "../../js/auth.js";
     conPeriodo: 0,
     practicaArea: "lengua",
     practicaSda: 1,
+    plasticaGrupo: "5C",
     susCriterio: "prueba",
     susPrueba: 1,
     susTrimestre: 1,
@@ -463,7 +465,7 @@ import "../../js/auth.js";
     pintarContadorTareas();
     vaciar(main);
     main.classList.remove("vista-fija");
-    var VISTAS = { individual: vistaIndividual, grupo: vistaGrupo, suspensos: vistaSuspensos, contenidos: vistaContenidos, seneca: vistaSeneca, practica: vistaPractica, resumen: vistaResumen, pruebas: vistaPruebas, copia: vistaCopia };
+    var VISTAS = { individual: vistaIndividual, grupo: vistaGrupo, suspensos: vistaSuspensos, contenidos: vistaContenidos, seneca: vistaSeneca, practica: vistaPractica, plastica: vistaPlastica, resumen: vistaResumen, pruebas: vistaPruebas, copia: vistaCopia };
     if (!VISTAS[UI.vista]) UI.vista = "individual";
     // Si una vista falla, se dice en pantalla en vez de dejarla en blanco.
     try {
@@ -1227,6 +1229,218 @@ import "../../js/auth.js";
     return res;
   }
 
+  // ---------------- Plástica (varios grupos) ----------------
+  //
+  // Notas de trabajos de Plástica de 5.º A, B y C: una tabla por grupo,
+  // alumnado por número y una columna por trabajo, que se pueden añadir,
+  // renombrar y quitar. Va en el documento del cuaderno (plastica). La
+  // primera vez se cargan las notas transcritas en js/plastica-datos.js.
+
+  function plasticaDesdeInicial() {
+    var p = { orden: CE_PLASTICA_INICIAL.orden.slice(), grupos: {} };
+    p.orden.forEach(function (g) {
+      var src = CE_PLASTICA_INICIAL.grupos[g];
+      var notas = {};
+      src.filas.forEach(function (fila, i) {
+        var o = {};
+        fila.forEach(function (v, j) { if (v !== "") o[src.trabajos[j].id] = v; });
+        notas[String(i + 1)] = o;
+      });
+      p.grupos[g] = { nombre: src.nombre, n: src.filas.length, trabajos: JSON.parse(JSON.stringify(src.trabajos)), notas: notas };
+    });
+    return p;
+  }
+  // Las notas transcritas son del cuaderno original (5.º C · 2026-27);
+  // una cuenta nueva empieza sin grupos y los crea con «+ Grupo».
+  function plastica() {
+    if (!S.plastica || !S.plastica.grupos) {
+      S.plastica = S.grupo === GRUPO_ORIGINAL ? plasticaDesdeInicial() : { orden: [], grupos: {} };
+      guardar("meta");
+    }
+    return S.plastica;
+  }
+  function nuevoGrupoPlastica() {
+    var P = plastica();
+    var nombre = prompt("Nombre del grupo (por ejemplo «5.º A»):");
+    if (!nombre || !nombre.trim()) return;
+    var n = parseInt(prompt("¿Cuántos alumnos tiene?", "25"), 10);
+    if (!(n >= 1 && n <= MAX_ALUMNOS)) n = 25;
+    var id = "g" + Date.now().toString(36);
+    P.orden.push(id);
+    P.grupos[id] = { nombre: nombre.trim().slice(0, 20), n: n, trabajos: [], notas: {} };
+    UI.plasticaGrupo = id;
+    guardar("meta"); pintar();
+  }
+  // "9+1" -> {base: 9, extra: 1}; "—" -> excluida; "" -> vacía.
+  function leerNotaPlastica(t) {
+    t = String(t == null ? "" : t).trim();
+    if (!t) return { vacia: true };
+    if (t === "—" || t === "-") return { excluida: true };
+    var m = /^(\d{1,2}(?:[.,]\d{1,2})?)(?:\s*\+\s*(\d(?:[.,]\d)?))?$/.exec(t);
+    if (!m) return { error: true };
+    var base = parseFloat(m[1].replace(",", ".")), extra = m[2] ? parseFloat(m[2].replace(",", ".")) : 0;
+    if (base > 10) return { error: true };
+    return { base: base, extra: extra, valor: Math.min(10, base + extra) };
+  }
+  function normalizarNotaPlastica(t) {
+    t = String(t || "").trim().replace(/\s+/g, "");
+    if (t === "-") t = "—";
+    return t.replace(",", ".");
+  }
+  function verNotaPlastica(t) {
+    return String(t || "").replace(".", ",");
+  }
+  function mediaPlastica(gr, num) {
+    var vals = [];
+    gr.trabajos.forEach(function (tr) {
+      var r = leerNotaPlastica((gr.notas[num] || {})[tr.id]);
+      if (r.valor !== undefined) vals.push(r.valor);
+    });
+    return media(vals);
+  }
+
+  function vistaPlastica() {
+    main.classList.add("vista-fija");
+    var P = plastica();
+    if (!P.orden.length) {
+      main.classList.remove("vista-fija");
+      main.appendChild(h("section", { class: "tarjeta" }, [
+        h("h2", { text: "Plástica" }),
+        h("p", { text: "Registra aquí las notas de los trabajos de Plástica de cada grupo al que das clase. Empieza creando un grupo." }),
+        h("button", { type: "button", class: "btn btn-primario", text: "+ Grupo", onclick: nuevoGrupoPlastica }),
+      ]));
+      return;
+    }
+    var gid = P.grupos[UI.plasticaGrupo] ? UI.plasticaGrupo : P.orden[0];
+    var gr = P.grupos[gid];
+
+    var seg = h("div", { class: "seg", role: "tablist", "aria-label": "Grupo" });
+    P.orden.forEach(function (g) {
+      seg.appendChild(h("button", {
+        type: "button", role: "tab", class: "seg-btn" + (g === gid ? " activo" : ""), "aria-selected": g === gid ? "true" : "false",
+        text: P.grupos[g].nombre, onclick: function () { UI.plasticaGrupo = g; pintar(); },
+      }));
+    });
+
+    var tabla = h("table", { class: "tabla-plastica" });
+    var cab = h("tr", {}, [h("th", { class: "pl-num", text: "N.º" })]);
+    gr.trabajos.forEach(function (tr, j) {
+      cab.appendChild(h("th", { class: "pl-trabajo" }, [
+        h("button", { type: "button", class: "pl-nombre", title: "Cambiar el nombre, moverlo o quitar este trabajo", text: tr.nombre, onclick: function () { menuTrabajo(gr, j); } }),
+      ]));
+    });
+    cab.appendChild(h("th", { class: "pl-media", text: "Media" }));
+    tabla.appendChild(h("thead", {}, [cab]));
+
+    var tb = h("tbody");
+    var celdasMedia = {};
+    for (var n = 1; n <= gr.n; n++) (function (num) {
+      var k = String(num);
+      var fila = h("tr", {}, [h("th", { class: "pl-num", text: k })]);
+      gr.trabajos.forEach(function (tr) {
+        var val = (gr.notas[k] || {})[tr.id] || "";
+        var r = leerNotaPlastica(val);
+        var inp = h("input", {
+          type: "text", inputmode: "decimal", class: "pl-celda " + claseNotaPlastica(r), value: verNotaPlastica(val),
+          "aria-label": "Alumno/a " + k + " · " + tr.nombre, maxlength: "6",
+          onchange: function (e) {
+            var t = normalizarNotaPlastica(e.target.value);
+            var rr = leerNotaPlastica(t);
+            if (rr.error) {
+              e.target.setCustomValidity("Escribe una nota de 0 a 10 (8, 8,5, 9+1) o — si no se valora");
+              e.target.reportValidity();
+              return;
+            }
+            e.target.setCustomValidity("");
+            gr.notas[k] = gr.notas[k] || {};
+            if (t) gr.notas[k][tr.id] = t; else delete gr.notas[k][tr.id];
+            e.target.value = verNotaPlastica(t);
+            e.target.className = "pl-celda " + claseNotaPlastica(rr);
+            var m = mediaPlastica(gr, k);
+            celdasMedia[k].textContent = fmt(m);
+            celdasMedia[k].className = "pl-media celda-nota " + nivelNota(m);
+            guardar("meta");
+          },
+          onkeydown: function (e) {
+            // Intro baja a la misma columna del alumno siguiente.
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            e.target.dispatchEvent(new Event("change"));
+            var td = e.target.parentNode, tr2 = td.parentNode.nextElementSibling;
+            if (tr2) { var sig = tr2.children[Array.prototype.indexOf.call(td.parentNode.children, td)]; if (sig && sig.firstChild) sig.firstChild.focus(); }
+          },
+        });
+        fila.appendChild(h("td", {}, [inp]));
+      });
+      var m = mediaPlastica(gr, k);
+      celdasMedia[k] = h("td", { class: "pl-media celda-nota " + nivelNota(m), text: fmt(m) });
+      fila.appendChild(celdasMedia[k]);
+      tb.appendChild(fila);
+    })(n);
+    tabla.appendChild(tb);
+
+    // Media del grupo por trabajo.
+    var pie = h("tr", { class: "fila-media" }, [h("th", { class: "pl-num", text: "Media" })]);
+    gr.trabajos.forEach(function (tr) {
+      var vals = [];
+      for (var n2 = 1; n2 <= gr.n; n2++) { var r2 = leerNotaPlastica((gr.notas[n2] || {})[tr.id]); if (r2.valor !== undefined) vals.push(r2.valor); }
+      var m2 = media(vals);
+      pie.appendChild(h("td", { class: "celda-nota " + nivelNota(m2), text: fmt(m2) }));
+    });
+    pie.appendChild(h("td"));
+    tabla.appendChild(h("tfoot", {}, [pie]));
+
+    main.appendChild(h("section", { class: "col col-plastica" }, [
+      h("div", { class: "fila-titulo" }, [
+        h("div", { class: "pl-titulo" }, [h("h2", { text: "Plástica" }), seg]),
+        h("div", { class: "acciones" }, [
+          h("button", { type: "button", class: "btn btn-primario", text: "+ Nuevo trabajo", onclick: function () {
+            var nombre = prompt("Nombre del nuevo trabajo de " + gr.nombre + ":");
+            if (!nombre || !nombre.trim()) return;
+            gr.trabajos.push({ id: "t" + Date.now().toString(36), nombre: nombre.trim().slice(0, 40) });
+            guardar("meta"); pintar();
+          } }),
+          h("button", { type: "button", class: "btn", text: "+ Alumno", title: "Añadir el n.º " + (gr.n + 1) + " a " + gr.nombre, onclick: function () {
+            if (gr.n >= MAX_ALUMNOS) { alert("Como mucho " + MAX_ALUMNOS + " alumnos por grupo."); return; }
+            if (!confirm("¿Añadir el alumno n.º " + (gr.n + 1) + " a " + gr.nombre + "?")) return;
+            gr.n++; guardar("meta"); pintar();
+          } }),
+          h("button", { type: "button", class: "btn", text: "+ Grupo", title: "Crear otro grupo de Plástica", onclick: nuevoGrupoPlastica }),
+        ]),
+      ]),
+      leyendaNotas(),
+      h("p", { class: "nota-pie", text: "Escribe la nota en la casilla (8 · 8,5 · 9+1 para un punto extra · — si no se valora); Intro pasa al siguiente. El 0 es «no lo trajo el día de entrega». La media no cuenta las casillas vacías ni las «—»; el punto extra suma hasta 10. Pulsa el nombre de un trabajo para renombrarlo, moverlo o quitarlo." }),
+      h("div", { class: "col-scroll" }, [tabla]),
+    ]));
+  }
+
+  function claseNotaPlastica(r) {
+    if (r.excluida) return "pl-excluida";
+    if (r.valor === undefined) return "";
+    return nivelNota(r.valor) + (r.base === 0 ? " pl-cero" : "");
+  }
+
+  function menuTrabajo(gr, j) {
+    var tr = gr.trabajos[j];
+    var op = prompt("«" + tr.nombre + "»\n\nEscribe un nombre nuevo para cambiarlo,\n< para moverlo a la izquierda, > a la derecha,\no BORRAR para quitarlo con sus notas.", tr.nombre);
+    if (op === null) return;
+    op = op.trim();
+    if (!op || op === tr.nombre) return;
+    if (op === "<" || op === ">") {
+      var k = op === "<" ? j - 1 : j + 1;
+      if (k < 0 || k >= gr.trabajos.length) return;
+      gr.trabajos.splice(j, 1);
+      gr.trabajos.splice(k, 0, tr);
+    } else if (op.toUpperCase() === "BORRAR") {
+      if (!confirm("¿Quitar «" + tr.nombre + "» y todas sus notas de " + gr.nombre + "?")) return;
+      gr.trabajos.splice(j, 1);
+      Object.keys(gr.notas).forEach(function (n) { delete gr.notas[n][tr.id]; });
+    } else {
+      tr.nombre = op.slice(0, 40);
+    }
+    guardar("meta"); pintar();
+  }
+
   // ---------------- Práctica docente ----------------
   //
   // Las tres fichas del centro (js/practica.js) para cada SdA de cada
@@ -1501,7 +1715,7 @@ import "../../js/auth.js";
     var b = document.querySelector('.pestana[data-vista="seneca"]');
     if (!b) return;
     var p = tareasPendientes();
-    b.textContent = "Séneca y tareas" + (p ? " (" + p + ")" : "");
+    b.textContent = "Séneca" + (p ? " (" + p + ")" : "");
   }
   function hoyISO() {
     return new Date().toISOString().slice(0, 10);
@@ -2033,7 +2247,7 @@ import "../../js/auth.js";
   function exportar() {
     S.ultimaCopia = new Date().toISOString();
     guardar("meta");
-    var copia = { version: S.version, exportado: S.ultimaCopia, grupo: S.grupo || "", numAlumnos: nAlumnos(), alumnos: S.alumnos, registros: S.registros, plantillas: S.plantillas, medidas: S.medidas, tutoria: S.tutoria, seneca: S.seneca, tareas: S.tareas, practica: S.practica, ultimaCopia: S.ultimaCopia };
+    var copia = { version: S.version, exportado: S.ultimaCopia, grupo: S.grupo || "", numAlumnos: nAlumnos(), alumnos: S.alumnos, registros: S.registros, plantillas: S.plantillas, medidas: S.medidas, tutoria: S.tutoria, seneca: S.seneca, tareas: S.tareas, practica: S.practica, plastica: S.plastica, ultimaCopia: S.ultimaCopia };
     var blob = new Blob([JSON.stringify(copia, null, 1)], { type: "application/json" });
     var a = h("a", { href: URL.createObjectURL(blob), download: "cuaderno-evaluacion-" + S.ultimaCopia.slice(0, 10) + ".json" });
     document.body.appendChild(a);
