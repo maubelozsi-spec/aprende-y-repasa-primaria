@@ -814,3 +814,55 @@ body { font-size: 14px; }
   .barra .estado-guardado { display: none; }
 }
 .error-vista { white-space: pre-wrap; font-size: .75rem; background: var(--superficie-2); border: 1px solid var(--borde); border-radius: 8px; padding: 8px; max-height: 240px; overflow: auto; }
+
+/* ============================================================
+   Práctica docente: fichas editables y documento para PDF.
+   ============================================================ */
+.col-practica { display: flex; flex-direction: column; }
+.practica-cab { align-items: flex-start; }
+.practica-cab h2 { font-size: 1.05rem; margin: 0; }
+.practica-cab .nota-pie { margin: 2px 0 0; }
+.practica-cab .acciones { margin-top: 0; }
+.practica-cab .acciones .btn { padding: 5px 10px; font-size: .82rem; }
+.ficha-bloque { margin-bottom: 14px; }
+.ficha-practica { border-collapse: collapse; width: 100%; font-size: .82rem; table-layout: fixed; }
+.ficha-practica th, .ficha-practica td { border: 1px solid var(--borde); padding: 0; vertical-align: top; }
+.ficha-practica thead th { background: var(--superficie-2); padding: 5px 8px; text-align: left; font-size: .78rem; }
+.ficha-practica .ficha-titulo { text-align: center; font-size: .9rem; letter-spacing: .02em; }
+.ficha-practica .ficha-ind { width: 17%; padding: 6px 8px; text-align: left; font-weight: 700; background: var(--superficie-2); }
+.ficha-opcion { font: inherit; display: block; width: 100%; height: 100%; min-height: 58px; text-align: left; padding: 6px 8px 6px 30px; position: relative; border: 0; background: var(--superficie); color: var(--texto); cursor: pointer; line-height: 1.3; }
+.ficha-opcion:hover { background: var(--primario-claro); }
+.ficha-opcion:focus-visible { outline: 3px solid #f59e0b; outline-offset: -3px; }
+.ficha-num { position: absolute; left: 7px; top: 6px; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--borde); font-size: .7rem; font-weight: 800; display: flex; align-items: center; justify-content: center; color: var(--texto-3); }
+.ficha-opcion.activo.nivel-1 { background: var(--b-bg); color: var(--b-tx); }
+.ficha-opcion.activo.nivel-2 { background: var(--n-bg); color: var(--n-tx); }
+.ficha-opcion.activo.nivel-3 { background: var(--sb-bg); color: var(--sb-tx); }
+.ficha-opcion.activo { font-weight: 700; box-shadow: inset 0 0 0 2px var(--primario); }
+.ficha-opcion.activo .ficha-num { background: var(--primario); border-color: var(--primario); color: #fff; }
+.ficha-mejora { margin-top: 6px; }
+.ficha-mejora textarea { font-size: .85rem; padding: 4px 8px; }
+
+/* Documento del PDF: siempre en blanco y negro sobre papel, como el original. */
+.pdf-practica { width: 718px; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; }
+.pdf-pagina { padding: 4px 2px 8px; }
+.pdf-salto { break-before: page; page-break-before: always; }
+.pdf-practica h1 { font-size: 15px; text-align: center; text-decoration: underline; margin: 0 0 6px; line-height: 1.3; color: #000; }
+.pdf-sub { font-size: 11px; text-align: center; margin: 0 0 10px; color: #222; }
+.pdf-tabla { border-collapse: collapse; width: 100%; font-size: 11.5px; table-layout: fixed; }
+.pdf-tabla th, .pdf-tabla td { border: 1.2px solid #222; padding: 6px; vertical-align: top; text-align: left; color: #000; line-height: 1.3; }
+.pdf-tabla thead th { background: #e3e3e3; font-weight: 700; }
+.pdf-tabla tbody th { background: #fff; font-weight: 700; }
+.pdf-tabla .pdf-titulo { text-align: center; font-size: 13px; padding: 8px; }
+.pdf-tabla .pdf-n { text-align: center; font-weight: 700; padding: 6px 2px; }
+.pdf-tabla .pdf-marca { font-size: 14px; }
+.pdf-tabla td.pdf-elegido { background: #ededed; font-weight: 700; }
+.pdf-mejora { height: 110px; }
+.pdf-mejora-texto { margin-top: 6px; white-space: pre-wrap; font-weight: 400; }
+
+#impresion-practica { display: none; }
+@media print {
+  body.imprimiendo-practica #app, body.imprimiendo-practica #cargando, body.imprimiendo-practica #acceso { display: none !important; }
+  body.imprimiendo-practica #impresion-practica { display: block; }
+  body.imprimiendo-practica .pdf-practica { width: auto; }
+  body.imprimiendo-practica .pdf-tabla td.pdf-elegido, body.imprimiendo-practica .pdf-tabla thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

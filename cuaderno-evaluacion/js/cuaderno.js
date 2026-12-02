@@ -72,7 +72,7 @@ import "../../js/auth.js";
 
   // Cada cuenta empieza con su cuaderno vacío.
   function estadoInicial() {
-    return { version: 1, grupo: "", alumnos: {}, registros: {}, plantillas: {}, medidas: {}, tutoria: {}, seneca: {}, tareas: [], ultimaCopia: null };
+    return { version: 1, grupo: "", alumnos: {}, registros: {}, plantillas: {}, medidas: {}, tutoria: {}, seneca: {}, tareas: [], practica: {}, ultimaCopia: null };
   }
   var GRUPO_ORIGINAL = "5.º C · 2026-27";
 
@@ -84,6 +84,7 @@ import "../../js/auth.js";
     s.tutoria = s.tutoria || {};
     s.seneca = s.seneca || {};
     s.tareas = s.tareas || [];
+    s.practica = s.practica || {};
     return s;
   }
 
@@ -109,6 +110,7 @@ import "../../js/auth.js";
       s.grupo = m.grupo || "";
       s.seneca = m.seneca || {};
       s.tareas = m.tareas || [];
+      s.practica = m.practica || {};
       if (m.numAlumnos) s.numAlumnos = m.numAlumnos;
     }
     res[1].forEach(function (d) {
@@ -161,7 +163,7 @@ import "../../js/auth.js";
     pendientes = {};
     var lote = writeBatch(db);
     claves.forEach(function (k) {
-      if (k === "meta") lote.set(base(), { grupo: S.grupo || "", numAlumnos: nAlumnos(), plantillas: S.plantillas, seneca: S.seneca || {}, tareas: S.tareas || [], ultimaCopia: S.ultimaCopia || null, actualizado: serverTimestamp() });
+      if (k === "meta") lote.set(base(), { grupo: S.grupo || "", numAlumnos: nAlumnos(), plantillas: S.plantillas, seneca: S.seneca || {}, tareas: S.tareas || [], practica: S.practica || {}, ultimaCopia: S.ultimaCopia || null, actualizado: serverTimestamp() });
       else lote.set(doc(base(), "alumnos", k), docAlumno(k));
     });
     guardando = true;
@@ -413,6 +415,8 @@ import "../../js/auth.js";
     conArea: "ambas",
     conEstado: "problema",
     conPeriodo: 0,
+    practicaArea: "lengua",
+    practicaSda: 1,
     susCriterio: "prueba",
     susPrueba: 1,
     susTrimestre: 1,
@@ -459,7 +463,7 @@ import "../../js/auth.js";
     pintarContadorTareas();
     vaciar(main);
     main.classList.remove("vista-fija");
-    var VISTAS = { individual: vistaIndividual, grupo: vistaGrupo, suspensos: vistaSuspensos, contenidos: vistaContenidos, seneca: vistaSeneca, resumen: vistaResumen, pruebas: vistaPruebas, copia: vistaCopia };
+    var VISTAS = { individual: vistaIndividual, grupo: vistaGrupo, suspensos: vistaSuspensos, contenidos: vistaContenidos, seneca: vistaSeneca, practica: vistaPractica, resumen: vistaResumen, pruebas: vistaPruebas, copia: vistaCopia };
     if (!VISTAS[UI.vista]) UI.vista = "individual";
     // Si una vista falla, se dice en pantalla en vez de dejarla en blanco.
     try {
@@ -1223,6 +1227,223 @@ import "../../js/auth.js";
     return res;
   }
 
+  // ---------------- Práctica docente ----------------
+  //
+  // Las tres fichas del centro (js/practica.js) para cada SdA de cada
+  // área: un nivel por indicador y propuestas de mejora por ficha. Se
+  // guardan en el documento del cuaderno (practica) y se descargan en
+  // PDF con html2pdf.js, que se carga del CDN solo al pedir el PDF.
+
+  var HTML2PDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+
+  function clavePractica(area, pn) {
+    return area + "-" + pn;
+  }
+  function datosPractica(area, pn, crear) {
+    var k = clavePractica(area, pn);
+    if (!S.practica[k] && crear) S.practica[k] = { v: {}, mejoras: {}, fecha: "" };
+    return S.practica[k] || { v: {}, mejoras: {}, fecha: "" };
+  }
+  function totalIndicadores() {
+    return CE_PRACTICA.reduce(function (a, f) { return a + f.indicadores.length; }, 0);
+  }
+  function valoradosPractica(area, pn) {
+    var d = datosPractica(area, pn);
+    return Object.keys(d.v || {}).filter(function (k) { return d.v[k] >= 1 && d.v[k] <= 3; }).length;
+  }
+
+  function vistaPractica() {
+    main.classList.add("vista-fija");
+    var area = UI.practicaArea || "lengua";
+    var pn = UI.practicaSda || 1;
+
+    var areaSeg = h("div", { class: "seg", role: "tablist", "aria-label": "Área" });
+    CE_AREAS.forEach(function (a) {
+      areaSeg.appendChild(h("button", {
+        type: "button", role: "tab", class: "seg-btn" + (area === a.id ? " activo" : ""), "aria-selected": area === a.id ? "true" : "false",
+        text: a.label, onclick: function () { UI.practicaArea = a.id; pintar(); },
+      }));
+    });
+    var total = totalIndicadores();
+    var chips = h("div", { class: "chips-sda", role: "tablist", "aria-label": "SdA" });
+    for (var t = 1; t <= 3; t++) {
+      var grupo = h("div", { class: "chips-trim", title: t + ".º trimestre" });
+      pruebasDeTrimestre(t).forEach(function (p) {
+        var hechos = valoradosPractica(area, p);
+        grupo.appendChild(h("button", {
+          type: "button", role: "tab", "aria-selected": p === pn ? "true" : "false",
+          class: "chip-sda" + (p === pn ? " activo" : ""), title: etqPn(p) + " · " + hechos + " de " + total + " indicadores valorados",
+          onclick: function () { UI.practicaSda = p; pintar(); },
+        }, [
+          h("span", { class: "chip-sda-n", text: etqPn(p) }),
+          h("span", { class: "chip-sda-nota " + (hechos === total ? "nota-n" : hechos ? "nota-b" : ""), text: hechos === total ? "✓" : hechos ? hechos + "/" + total : "–" }),
+        ]));
+      });
+      chips.appendChild(grupo);
+    }
+
+    var d = datosPractica(area, pn);
+    var cuerpo = h("div", { class: "col-scroll practica-cuerpo" });
+    CE_PRACTICA.forEach(function (ficha) {
+      cuerpo.appendChild(tablaFichaEditable(area, pn, ficha));
+    });
+    var msg = h("span", { class: "nota-pie", role: "status" });
+
+    main.appendChild(h("section", { class: "col col-practica" }, [
+      h("div", { class: "fila-titulo fila-sda" }, [areaSeg, chips]),
+      h("div", { class: "fila-titulo practica-cab" }, [
+        h("div", {}, [
+          h("h2", { text: "Práctica docente · " + nombreArea(area) + " · " + etqPn(pn) }),
+          h("p", { class: "nota-pie", text: metaPrueba(area, pn).titulo + (d.fecha ? " · última valoración: " + fechaLarga(d.fecha) : "") + ". Pulsa el nivel de cada indicador (vuelve a pulsarlo para quitarlo)." }),
+        ]),
+        h("div", { class: "acciones" }, [
+          h("button", { type: "button", class: "btn btn-primario", text: "⬇ PDF de esta SdA", onclick: function () { descargarPractica(area, [pn], "practica-docente-" + area + "-sda" + pn, msg); } }),
+          h("button", { type: "button", class: "btn", text: "⬇ PDF del trimestre", onclick: function () { var tr = Math.ceil(pn / 3); descargarPractica(area, pruebasDeTrimestre(tr), "practica-docente-" + area + "-trimestre" + tr, msg); } }),
+          h("button", { type: "button", class: "btn", text: "⬇ PDF de todo el curso", onclick: function () { descargarPractica(area, pruebasDeTrimestre(0), "practica-docente-" + area + "-curso", msg); } }),
+          msg,
+        ]),
+      ]),
+      cuerpo,
+    ]));
+  }
+
+  function tablaFichaEditable(area, pn, ficha) {
+    var tabla = h("table", { class: "ficha-practica" }, [
+      h("colgroup", {}, [h("col", { style: "width:17%" }), h("col"), h("col"), h("col")]),
+    ]);
+    tabla.appendChild(h("thead", {}, [
+      h("tr", {}, [h("th", { colspan: "4", class: "ficha-titulo", text: ficha.titulo })]),
+      h("tr", {}, [h("th", { class: "ficha-ind", text: "Indicador" })].concat(ficha.niveles.map(function (nv) { return h("th", { text: nv }); }))),
+    ]));
+    var tb = h("tbody");
+    ficha.indicadores.forEach(function (ind) {
+      var fila = h("tr");
+      fila.appendChild(h("th", { class: "ficha-ind", text: ind.label }));
+      ind.d.forEach(function (texto, i) {
+        var nivel = i + 1;
+        var sel = datosPractica(area, pn).v[ind.id] === nivel;
+        fila.appendChild(h("td", { class: "ficha-celda" }, [h("button", {
+          type: "button", class: "ficha-opcion nivel-" + nivel + (sel ? " activo" : ""), "aria-pressed": sel ? "true" : "false",
+          title: sel ? "Marcado nivel " + nivel + " (pulsa para quitarlo)" : "Marcar nivel " + nivel,
+          onclick: function () {
+            var dd = datosPractica(area, pn, true);
+            if (dd.v[ind.id] === nivel) delete dd.v[ind.id]; else dd.v[ind.id] = nivel;
+            dd.fecha = hoyISO();
+            guardar("meta"); pintar();
+          },
+        }, [h("span", { class: "ficha-num", text: String(nivel) }), texto])]));
+      });
+      tb.appendChild(fila);
+    });
+    tabla.appendChild(tb);
+    var idm = "mejora-" + area + pn + "-" + ficha.id;
+    var mejora = h("div", { class: "campo-grupo campo-ancho ficha-mejora" }, [
+      h("label", { for: idm, text: "Propuestas de mejora" }),
+      h("textarea", { id: idm, class: "campo", rows: "2", oninput: function (e) {
+        var dd = datosPractica(area, pn, true);
+        dd.mejoras = dd.mejoras || {};
+        dd.mejoras[ficha.id] = e.target.value;
+        dd.fecha = hoyISO();
+        guardar("meta");
+      } }, [(datosPractica(area, pn).mejoras || {})[ficha.id] || ""]),
+    ]);
+    return h("div", { class: "ficha-bloque" }, [h("div", { class: "tabla-scroll" }, [tabla]), mejora]);
+  }
+
+  // Documento para el PDF: una página por ficha, como el original en papel.
+  function documentoPractica(area, pns) {
+    var doc = h("div", { class: "pdf-practica" });
+    var primera = true;
+    pns.forEach(function (pn) {
+      var d = datosPractica(area, pn);
+      CE_PRACTICA.forEach(function (ficha) {
+        var pag = h("section", { class: "pdf-pagina" + (primera ? "" : " pdf-salto") });
+        primera = false;
+        pag.appendChild(h("h1", { text: CE_PRACTICA_TITULO }));
+        pag.appendChild(h("p", { class: "pdf-sub", text: [S.grupo || "", nombreArea(area), etqPn(pn) + " · " + metaPrueba(area, pn).titulo, d.fecha ? "Valorado el " + new Date(d.fecha + "T12:00:00").toLocaleDateString("es-ES") : "Sin valorar"].filter(Boolean).join("  ·  ") }));
+        var tabla = h("table", { class: "pdf-tabla" }, [
+          // Anchos fijos: con table-layout fixed mandaría la fila del título.
+          h("colgroup", {}, [h("col", { style: "width:16%" }), h("col", { style: "width:23%" }), h("col", { style: "width:23%" }), h("col", { style: "width:23%" }),
+            h("col", { style: "width:5%" }), h("col", { style: "width:5%" }), h("col", { style: "width:5%" })]),
+        ]);
+        tabla.appendChild(h("thead", {}, [
+          h("tr", {}, [h("th", { colspan: "7", class: "pdf-titulo", text: ficha.titulo })]),
+          h("tr", {}, [h("th", { text: "Indicador" })].concat(ficha.niveles.map(function (nv) { return h("th", { text: nv }); })).concat([1, 2, 3].map(function (x) { return h("th", { class: "pdf-n", text: String(x) }); }))),
+        ]));
+        var tb = h("tbody");
+        ficha.indicadores.forEach(function (ind) {
+          var v = (d.v || {})[ind.id];
+          tb.appendChild(h("tr", {}, [h("th", { text: ind.label })]
+            .concat(ind.d.map(function (texto, i) { return h("td", { class: v === i + 1 ? "pdf-elegido" : "", text: texto }); }))
+            .concat([1, 2, 3].map(function (x) { return h("td", { class: "pdf-n" + (v === x ? " pdf-marca" : ""), text: v === x ? "X" : "" }); }))));
+        });
+        tabla.appendChild(tb);
+        tabla.appendChild(h("tfoot", {}, [h("tr", {}, [h("td", { colspan: "7", class: "pdf-mejora" }, [
+          h("strong", { text: "PROPUESTAS DE MEJORA:" }),
+          h("div", { class: "pdf-mejora-texto", text: (d.mejoras || {})[ficha.id] || "" }),
+        ])])]));
+        pag.appendChild(tabla);
+        doc.appendChild(pag);
+      });
+    });
+    return doc;
+  }
+
+  var cargaHtml2pdf = null;
+  function cargarHtml2pdf() {
+    if (window.html2pdf) return Promise.resolve(window.html2pdf);
+    if (!cargaHtml2pdf) {
+      cargaHtml2pdf = new Promise(function (ok, mal) {
+        var sc = document.createElement("script");
+        sc.src = HTML2PDF_URL;
+        sc.onload = function () { window.html2pdf ? ok(window.html2pdf) : mal(new Error("html2pdf")); };
+        sc.onerror = function () { cargaHtml2pdf = null; mal(new Error("No se ha podido cargar el generador de PDF")); };
+        document.head.appendChild(sc);
+      });
+    }
+    return cargaHtml2pdf;
+  }
+
+  async function descargarPractica(area, pns, nombre, msg) {
+    guardarYa();
+    var doc = documentoPractica(area, pns);
+    msg.textContent = "Preparando el PDF…";
+    try {
+      var html2pdf = await cargarHtml2pdf();
+      await html2pdf().set({
+        margin: [10, 10, 10, 10],
+        filename: nombre + ".pdf",
+        image: { type: "jpeg", quality: 0.95 },
+        html2canvas: { scale: 2, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css"], before: ".pdf-salto" },
+      }).from(doc).save();
+      msg.textContent = "PDF descargado.";
+    } catch (er) {
+      // Sin conexión con el CDN: se imprime, y el navegador permite
+      // «Guardar como PDF» en el diálogo de impresión.
+      msg.textContent = "Elige «Guardar como PDF» en la ventana de impresión.";
+      imprimirDocumento(doc);
+    }
+  }
+
+  function imprimirDocumento(doc) {
+    var caja = document.getElementById("impresion-practica");
+    if (!caja) {
+      caja = h("div", { id: "impresion-practica" });
+      document.body.appendChild(caja);
+    }
+    vaciar(caja).appendChild(doc);
+    document.body.classList.add("imprimiendo-practica");
+    var fin = function () {
+      document.body.classList.remove("imprimiendo-practica");
+      vaciar(caja);
+      window.removeEventListener("afterprint", fin);
+    };
+    window.addEventListener("afterprint", fin);
+    window.print();
+  }
+
   // ---------------- Séneca y tareas pendientes ----------------
   //
   // Control de qué notas de SdA ya están pasadas al cuaderno de Séneca
@@ -1771,7 +1992,7 @@ import "../../js/auth.js";
   function exportar() {
     S.ultimaCopia = new Date().toISOString();
     guardar("meta");
-    var copia = { version: S.version, exportado: S.ultimaCopia, grupo: S.grupo || "", numAlumnos: nAlumnos(), alumnos: S.alumnos, registros: S.registros, plantillas: S.plantillas, medidas: S.medidas, tutoria: S.tutoria, seneca: S.seneca, tareas: S.tareas, ultimaCopia: S.ultimaCopia };
+    var copia = { version: S.version, exportado: S.ultimaCopia, grupo: S.grupo || "", numAlumnos: nAlumnos(), alumnos: S.alumnos, registros: S.registros, plantillas: S.plantillas, medidas: S.medidas, tutoria: S.tutoria, seneca: S.seneca, tareas: S.tareas, practica: S.practica, ultimaCopia: S.ultimaCopia };
     var blob = new Blob([JSON.stringify(copia, null, 1)], { type: "application/json" });
     var a = h("a", { href: URL.createObjectURL(blob), download: "cuaderno-evaluacion-" + S.ultimaCopia.slice(0, 10) + ".json" });
     document.body.appendChild(a);
