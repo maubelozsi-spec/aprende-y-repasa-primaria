@@ -424,7 +424,7 @@ import "../../js/auth.js";
     susTrimestre: 1,
     susRec: true,
     resSel: {},
-    resArea: "ambas",
+    resArea: "todas",
     resPeriodo: 0,
     resNotas: true,
     resMedidas: true,
@@ -584,7 +584,7 @@ import "../../js/auth.js";
           } })
         : null,
       h("button", { type: "button", class: "btn btn-primario btn-bloque", text: "📋 Preparar tutoría", title: "Resumen imprimible de este alumno/a (todo el curso, las dos áreas)", onclick: function () {
-        UI.resSel = {}; UI.resSel[n] = true; UI.resArea = "ambas"; UI.resPeriodo = 0; UI.resNotas = true; UI.resMedidas = true; UI.resTutoria = true;
+        UI.resSel = {}; UI.resSel[n] = true; UI.resArea = "todas"; UI.resPeriodo = 0; UI.resNotas = true; UI.resMedidas = true; UI.resTutoria = true;
         irA("resumen");
       } }),
     ]);
@@ -1083,16 +1083,26 @@ import "../../js/auth.js";
 
   // ---------------- Vista de grupo ----------------
 
+  function selectAreaGrupo(area) {
+    var l = CE_AREAS.map(function (a) { return { v: a.id, t: a.label }; });
+    if (grupoPlasticaEnlazado()) l.push({ v: "plastica", t: "Plástica" });
+    return opciones(h("select", { class: "campo", onchange: function (e) { UI.grupoArea = e.target.value; recordarUI(); pintar(); } }), l, area);
+  }
+
   function vistaGrupo() {
     var area = UI.grupoArea;
     var lista = activos();
     main.classList.add("vista-fija");
+    if (area === "plastica") {
+      if (grupoPlasticaEnlazado()) { vistaGrupoPlastica(lista); return; }
+      area = UI.grupoArea = "lengua";
+    }
     var pn = UI.grupoPrueba;
     var izq = h("section", { class: "col col-grupo" }, [
       h("div", { class: "fila-titulo" }, [
         h("h2", { text: "Grupo clase" }),
         leyendaNotas(),
-        selectArea(area, function (e) { UI.grupoArea = e.target.value; recordarUI(); pintar(); }),
+        selectAreaGrupo(area),
       ]),
       h("p", { class: "nota-pie", text: "Número en rojo = alguna SdA suspensa (pulsa para abrir su ficha) · A = ACS · (r) = recuperación · • = falla algún contenido · la media no incluye las ACS." }),
       h("div", { class: "col-scroll" }, [tablaGrupo(area, lista)]),
@@ -1315,6 +1325,121 @@ import "../../js/auth.js";
     return media(vals);
   }
 
+  // Grupo de Plástica que corresponde al alumnado de este cuaderno (mismos
+  // números de lista): el elegido en la pestaña Plástica o, si no se ha
+  // elegido, el que se llama como el grupo del cuaderno («5.º C»).
+  function grupoPlasticaEnlazado() {
+    var P = plastica();
+    if (P.enlazado === "") return null;
+    if (P.enlazado && P.grupos[P.enlazado]) return P.grupos[P.enlazado];
+    var g = normalizar(S.grupo || "").replace(/\s+/g, "");
+    var id = P.orden.filter(function (k) {
+      var nom = normalizar(P.grupos[k].nombre).replace(/\s+/g, "");
+      return nom && g.indexOf(nom) === 0;
+    })[0];
+    return id ? P.grupos[id] : null;
+  }
+  // Trimestre de un trabajo por su día de entrega (aprox.: sep-dic, ene-mar,
+  // abr-jun); sin fecha, 0 = sale en cualquier periodo.
+  function trimestreDeFecha(f) {
+    if (!f) return 0;
+    var m = +f.slice(5, 7);
+    return m >= 9 ? 1 : m <= 3 ? 2 : 3;
+  }
+  function trabajosPlasticaPeriodo(gr, t) {
+    return gr.trabajos.filter(function (tr) { return !t || !tr.fecha || trimestreDeFecha(tr.fecha) === t; });
+  }
+  function estadoNotaPlastica(r) {
+    if (r.excluida) return "no se valora";
+    if (r.tarde) return "entregado fuera de plazo";
+    if (r.base === 0) return "no lo entregó el día de entrega";
+    return "";
+  }
+
+  function bloquePlasticaResumen(n, t) {
+    var gr = grupoPlasticaEnlazado();
+    if (!gr || n > gr.n) return null;
+    var trs = trabajosPlasticaPeriodo(gr, t);
+    var notas = gr.notas[String(n)] || {};
+    var vals = [];
+    var filas = trs.map(function (tr) {
+      var r = leerNotaPlastica(notas[tr.id]);
+      if (r.valor !== undefined) vals.push(r.valor);
+      return h("tr", {}, [
+        h("td", { text: tr.nombre }),
+        h("td", { text: tr.fecha ? fechaLarga(tr.fecha) : "—" }),
+        h("td", { class: "celda-nota " + (r.valor !== undefined ? nivelNota(r.valor) : ""), text: r.vacia ? "Sin nota" : verNotaPlastica(String(notas[tr.id]).replace(/t$/, "")) }),
+        h("td", { class: "td-notas", text: estadoNotaPlastica(r) }),
+      ]);
+    });
+    if (!filas.length) return null;
+    var m = media(vals);
+    return [
+      h("h4", { text: "Plástica" + (m !== null ? " · media " + fmt(m) : "") }),
+      h("div", { class: "tabla-scroll" }, [h("table", { class: "tabla-simple tabla-res" }, [
+        h("thead", {}, [h("tr", {}, ["Trabajo", "Entrega", "Nota", "Observación"].map(function (x) { return h("th", { text: x }); }))]),
+        h("tbody", {}, filas),
+      ])]),
+    ];
+  }
+
+  function vistaGrupoPlastica(lista) {
+    var gr = grupoPlasticaEnlazado();
+    var tabla = h("table", { class: "tabla-grupo" });
+    tabla.appendChild(h("thead", {}, [h("tr", {}, [h("th", { text: "N.º" })]
+      .concat(gr.trabajos.map(function (tr) { return h("th", { title: tr.fecha ? "Entrega: " + fechaLarga(tr.fecha) : null, text: tr.nombre }); }))
+      .concat([h("th", { text: "Media" })]))]));
+    var tb = h("tbody");
+    var resumen = gr.trabajos.map(function () { return { vals: [], ceros: [], tarde: [], sinNota: [], sus: [] }; });
+    lista.forEach(function (n) {
+      if (n > gr.n) return;
+      var notas = gr.notas[String(n)] || {};
+      var vals = [];
+      var algunSus = false;
+      var celdas = gr.trabajos.map(function (tr, j) {
+        var r = leerNotaPlastica(notas[tr.id]);
+        var R = resumen[j];
+        if (r.valor !== undefined) { vals.push(r.valor); R.vals.push(r.valor); if (r.valor < 5) { R.sus.push(n); algunSus = true; } }
+        if (r.base === 0 && !r.tarde) R.ceros.push(n);
+        if (r.tarde) R.tarde.push(n);
+        if (r.vacia) R.sinNota.push(n);
+        return h("td", { class: "celda-nota " + (r.valor !== undefined ? nivelNota(r.valor) : "") + (r.tarde ? " pl-tarde-celda" : ""), title: estadoNotaPlastica(r) || null, text: r.vacia ? "" : verNotaPlastica(notas[tr.id]) });
+      });
+      var m = media(vals);
+      tb.appendChild(h("tr", { class: algunSus ? "fila-sus" : "" }, [h("th", {}, [h("button", {
+        type: "button", class: "btn-num" + (algunSus ? " num-sus" : ""), text: String(n), title: "Abrir la ficha del n.º " + n,
+        onclick: function () { UI.alumno = n; irA("individual"); },
+      })])].concat(celdas).concat([h("td", { class: "celda-nota celda-media " + nivelNota(m), text: fmt(m) })])));
+    });
+    tabla.appendChild(tb);
+    tabla.appendChild(h("tfoot", {}, [h("tr", { class: "fila-media" }, [h("th", { text: "Media" })].concat(resumen.map(function (R) {
+      var m = media(R.vals); return h("td", { class: "celda-nota " + nivelNota(m), text: fmt(m) });
+    })).concat([h("td")]))]));
+
+    var izq = h("section", { class: "col col-grupo" }, [
+      h("div", { class: "fila-titulo" }, [h("h2", { text: "Grupo clase" }), leyendaNotas(), selectAreaGrupo("plastica")]),
+      h("p", { class: "nota-pie", text: "Plástica de " + gr.nombre + " (se edita en la pestaña Plástica). 0 = no lo entregó el día de entrega · t = entregado fuera de plazo · la media no cuenta vacías ni «—»." }),
+      h("div", { class: "col-scroll" }, [tabla]),
+    ]);
+    var lis = gr.trabajos.map(function (tr, j) {
+      var R = resumen[j];
+      var m = media(R.vals);
+      return h("div", { class: "pl-res-trabajo" }, [
+        h("div", { class: "pl-res-cab" }, [h("strong", { text: tr.nombre }), h("span", { class: "pill " + nivelNota(m), text: m === null ? "Sin notas" : "Media " + fmt(m) })]),
+        h("p", { class: "nota-pie", text: tr.fecha ? "Entrega: " + fechaLarga(tr.fecha) : "Sin día de entrega" }),
+        R.sus.length ? h("p", {}, [h("strong", { text: "Suspensos: " }), "n.º " + R.sus.join(", ")]) : null,
+        R.ceros.length ? h("p", {}, [h("strong", { text: "Sin entregar (0): " }), "n.º " + R.ceros.join(", ")]) : null,
+        R.tarde.length ? h("p", {}, [h("strong", { text: "Entregados tarde: " }), "n.º " + R.tarde.join(", ")]) : null,
+        R.sinNota.length ? h("p", {}, [h("strong", { text: "Sin nota: " }), "n.º " + R.sinNota.join(", ")]) : null,
+      ]);
+    });
+    var dcha = h("section", { class: "col col-barras" }, [
+      h("div", { class: "fila-titulo" }, [h("h3", { text: "Trabajos de Plástica" })]),
+      h("div", { class: "col-scroll" }, lis.length ? lis : [h("p", { class: "vacio", text: "Aún no hay trabajos." })]),
+    ]);
+    main.appendChild(h("div", { class: "ficha-2col" }, [izq, dcha]));
+  }
+
   function vistaPlastica() {
     main.classList.add("vista-fija");
     var P = plastica();
@@ -1435,7 +1560,15 @@ import "../../js/auth.js";
           h("button", { type: "button", class: "btn", text: "+ Grupo", title: "Crear otro grupo de Plástica", onclick: nuevoGrupoPlastica }),
         ]),
       ]),
-      leyendaNotas(),
+      h("div", { class: "pl-enlace" }, [
+        leyendaNotas(),
+        h("label", { class: "check", title: "Sus notas de Plástica salen en Grupo clase y en el Resumen de este cuaderno" }, [
+          "Grupo del cuaderno (sale en Grupo clase y Resumen): ",
+          opciones(h("select", { class: "campo", onchange: function (e) { P.enlazado = e.target.value; guardar("meta"); pintar(); } }),
+            [{ v: "", t: "Ninguno" }].concat(P.orden.map(function (g) { return { v: g, t: P.grupos[g].nombre }; })),
+            (function () { var e = grupoPlasticaEnlazado(); return e ? P.orden.filter(function (g) { return P.grupos[g] === e; })[0] : ""; })()),
+        ]),
+      ]),
       h("p", { class: "nota-pie" }, [
         "Escribe la nota en la casilla: 8 · 8,5 · 9+1 (punto extra, hasta 10) · — si no se valora. Intro pasa al siguiente. ",
         h("strong", { text: "0" }), " = no lo trajo el día de entrega; si lo entrega después, escribe ", h("strong", { text: "5t" }),
@@ -2053,7 +2186,13 @@ import "../../js/auth.js";
     function marcarTodos(v) { activos().forEach(function (n) { UI.resSel[n] = v; }); pintar(); }
 
     var opc = h("div", { class: "filtros" }, [
-      h("label", { class: "campo-grupo" }, ["Área", selectArea(UI.resArea, function (e) { UI.resArea = e.target.value; }, true)]),
+      h("label", { class: "campo-grupo" }, ["Área", opciones(h("select", { class: "campo", onchange: function (e) { UI.resArea = e.target.value; } }), [
+        { v: "todas", t: "Lengua, Matemáticas y Plástica" },
+        { v: "ambas", t: "Lengua y Matemáticas" },
+        { v: "lengua", t: "Lengua" },
+        { v: "mates", t: "Matemáticas" },
+        { v: "plastica", t: "Plástica" },
+      ], UI.resArea)]),
       h("label", { class: "campo-grupo" }, ["Periodo", opciones(h("select", { class: "campo", onchange: function (e) { UI.resPeriodo = +e.target.value; } }),
         [{ v: 0, t: "Todo el curso" }, { v: 1, t: "1.º trimestre" }, { v: 2, t: "2.º trimestre" }, { v: 3, t: "3.º trimestre" }], UI.resPeriodo)]),
       h("label", { class: "check" }, [h("input", { type: "checkbox", checked: UI.resNotas, onchange: function (e) { UI.resNotas = e.target.checked; } }), " Incluir anotaciones"]),
@@ -2087,18 +2226,20 @@ import "../../js/auth.js";
       salida.appendChild(h("p", { class: "aviso", text: "Selecciona al menos un alumno." }));
       return;
     }
-    var areas = areasDe(UI.resArea);
+    // «todas» = Lengua, Matemáticas y Plástica; «plastica» = solo Plástica.
+    var conPlastica = (UI.resArea === "todas" || UI.resArea === "plastica") && !!grupoPlasticaEnlazado();
+    var areas = UI.resArea === "todas" ? ["lengua", "mates"] : UI.resArea === "plastica" ? [] : areasDe(UI.resArea);
     var pns = pruebasDeTrimestre(UI.resPeriodo);
     var periodo = UI.resPeriodo ? UI.resPeriodo + ".º trimestre" : "Todo el curso";
     salida.classList.toggle("una-por-pagina", UI.resPagina);
 
     salida.appendChild(h("header", { class: "res-cab" }, [
       h("h2", { text: "Seguimiento del alumnado" + (S.grupo ? " · " + S.grupo : "") }),
-      h("p", { text: periodo + " · " + areas.map(nombreArea).join(" y ") + " · " + sel.length + (sel.length === 1 ? " alumno/a" : " alumnos") + " · " + new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) }),
+      h("p", { text: periodo + " · " + areas.map(nombreArea).concat(conPlastica ? ["Plástica"] : []).join(", ") + " · " + sel.length + (sel.length === 1 ? " alumno/a" : " alumnos") + " · " + new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) }),
     ]));
 
-    // Dificultades comunes (dos o más alumnos).
-    if (sel.length > 1) {
+    // Dificultades comunes (dos o más alumnos, áreas con contenidos).
+    if (sel.length > 1 && areas.length) {
       var cuenta = {};
       sel.forEach(function (n) {
         areas.forEach(function (area) {
@@ -2174,6 +2315,10 @@ import "../../js/auth.js";
         var flojos = Object.keys(lc).filter(function (c) { return lc[c] < 50 && set[c]; }).sort(ordenCriterio);
         if (flojos.length) bloque.appendChild(h("p", { class: "res-ejes" }, [h("strong", { text: "Criterios" + (ver === "acs" ? " de su ACS (" + CE_CRITERIOS_ACS.nivel + ")" : "") + " por debajo del 50 % de logro: " }), flojos.map(function (c) { return c + " " + set[c].corto + " (" + lc[c] + " %)"; }).join(" · ")]));
       });
+      if (conPlastica) {
+        var bp = bloquePlasticaResumen(n, UI.resPeriodo);
+        if (bp) bp.forEach(function (el) { bloque.appendChild(el); });
+      }
       if (UI.resMedidas && (S.medidas[n] || []).length) {
         bloque.appendChild(h("h4", { text: "Medidas aplicadas" }));
         bloque.appendChild(h("ul", { class: "lista-medidas" }, S.medidas[n].map(function (m) {
