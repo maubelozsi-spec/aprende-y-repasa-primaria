@@ -1234,6 +1234,15 @@ import "../../js/auth.js";
   // guardan en el documento del cuaderno (practica) y se descargan en
   // PDF con html2pdf.js, que se carga del CDN solo al pedir el PDF.
 
+  var LOGO_JUNTA = "img/logo-junta.png";
+  var LOGO_CENTRO = "img/logo-centro.png";
+  // Espera a que los logotipos estén cargados antes de dibujar el PDF.
+  function logosListos(doc) {
+    return Promise.all(Array.prototype.map.call(doc.querySelectorAll("img"), function (im) {
+      if (im.complete && im.naturalWidth) return Promise.resolve();
+      return new Promise(function (ok) { im.onload = ok; im.onerror = ok; });
+    }));
+  }
   var HTML2PDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
 
   function clavePractica(area, pn) {
@@ -1266,6 +1275,8 @@ import "../../js/auth.js";
     });
     var total = totalIndicadores();
     var chips = h("div", { class: "chips-sda", role: "tablist", "aria-label": "SdA" });
+    function pintarChipsPractica() {
+    vaciar(chips);
     for (var t = 1; t <= 3; t++) {
       var grupo = h("div", { class: "chips-trim", title: t + ".º trimestre" });
       pruebasDeTrimestre(t).forEach(function (p) {
@@ -1281,11 +1292,13 @@ import "../../js/auth.js";
       });
       chips.appendChild(grupo);
     }
+    }
+    pintarChipsPractica();
 
     var d = datosPractica(area, pn);
     var cuerpo = h("div", { class: "col-scroll practica-cuerpo" });
     CE_PRACTICA.forEach(function (ficha) {
-      cuerpo.appendChild(tablaFichaEditable(area, pn, ficha));
+      cuerpo.appendChild(tablaFichaEditable(area, pn, ficha, pintarChipsPractica));
     });
     var msg = h("span", { class: "nota-pie", role: "status" });
 
@@ -1307,7 +1320,9 @@ import "../../js/auth.js";
     ]));
   }
 
-  function tablaFichaEditable(area, pn, ficha) {
+  // alCambiar: repinta solo el contador de la SdA, sin redibujar la vista
+  // (redibujarla devolvía la ficha al principio en cada clic).
+  function tablaFichaEditable(area, pn, ficha, alCambiar) {
     var tabla = h("table", { class: "ficha-practica" }, [
       h("colgroup", {}, [h("col", { style: "width:17%" }), h("col"), h("col"), h("col")]),
     ]);
@@ -1329,9 +1344,16 @@ import "../../js/auth.js";
             var dd = datosPractica(area, pn, true);
             if (dd.v[ind.id] === nivel) delete dd.v[ind.id]; else dd.v[ind.id] = nivel;
             dd.fecha = hoyISO();
-            guardar("meta"); pintar();
+            guardar("meta");
+            Array.prototype.forEach.call(fila.querySelectorAll(".ficha-opcion"), function (b, j) {
+              var on = dd.v[ind.id] === j + 1;
+              b.classList.toggle("activo", on);
+              b.setAttribute("aria-pressed", on ? "true" : "false");
+              b.title = on ? "Marcado nivel " + (j + 1) + " (pulsa para quitarlo)" : "Marcar nivel " + (j + 1);
+            });
+            if (alCambiar) alCambiar();
           },
-        }, [h("span", { class: "ficha-num", text: String(nivel) }), texto])]));
+        }, [h("span", { class: "ficha-num", text: String(nivel) })].concat(textoRico(texto)))]));
       });
       tb.appendChild(fila);
     });
@@ -1350,39 +1372,55 @@ import "../../js/auth.js";
     return h("div", { class: "ficha-bloque" }, [h("div", { class: "tabla-scroll" }, [tabla]), mejora]);
   }
 
-  // Documento para el PDF: una página por ficha, como el original en papel.
+  // Texto con **negritas** (las del original) como nodos.
+  function textoRico(t) {
+    return String(t).split("**").map(function (trozo, i) {
+      return i % 2 ? h("strong", { text: trozo }) : document.createTextNode(trozo);
+    });
+  }
+
+  // Documento para el PDF: cada ficha es una hoja A4 de tamaño exacto,
+  // con la misma distribución que el original del centro (medida sobre
+  // la ficha en papel): logotipos arriba, título general solo en la
+  // primera ficha, tabla de 630 px con las mismas proporciones de
+  // columna y el recuadro de propuestas de mejora. La línea de
+  // identificación (grupo, área, SdA) va al pie, pequeña.
   function documentoPractica(area, pns) {
     var doc = h("div", { class: "pdf-practica" });
     var primera = true;
     pns.forEach(function (pn) {
       var d = datosPractica(area, pn);
-      CE_PRACTICA.forEach(function (ficha) {
+      CE_PRACTICA.forEach(function (ficha, nf) {
         var pag = h("section", { class: "pdf-pagina" + (primera ? "" : " pdf-salto") });
         primera = false;
-        pag.appendChild(h("h1", { text: CE_PRACTICA_TITULO }));
-        pag.appendChild(h("p", { class: "pdf-sub", text: [S.grupo || "", nombreArea(area), etqPn(pn) + " · " + metaPrueba(area, pn).titulo, d.fecha ? "Valorado el " + new Date(d.fecha + "T12:00:00").toLocaleDateString("es-ES") : "Sin valorar"].filter(Boolean).join("  ·  ") }));
-        var tabla = h("table", { class: "pdf-tabla" }, [
-          // Anchos fijos: con table-layout fixed mandaría la fila del título.
-          h("colgroup", {}, [h("col", { style: "width:16%" }), h("col", { style: "width:23%" }), h("col", { style: "width:23%" }), h("col", { style: "width:23%" }),
-            h("col", { style: "width:5%" }), h("col", { style: "width:5%" }), h("col", { style: "width:5%" })]),
+        pag.appendChild(h("div", { class: "pdf-logos" }, [
+          h("img", { src: LOGO_JUNTA, alt: "Junta de Andalucía. Consejería de Desarrollo Educativo y Formación Profesional", class: "pdf-logo-junta" }),
+          h("img", { src: LOGO_CENTRO, alt: "CEIP San Indalecio", class: "pdf-logo-centro" }),
+        ]));
+        if (nf === 0) pag.appendChild(h("h1", { text: CE_PRACTICA_TITULO }));
+        var tabla = h("table", { class: "pdf-tabla" + (nf === 0 ? " pdf-tabla-tras-titulo" : "") }, [
+          // Anchos medidos sobre el original; con table-layout fixed
+          // mandaría la fila del título si no se fijan aquí.
+          h("colgroup", {}, ["17.2%", "22.9%", "22%", "22.9%", "5.3%", "4.85%", "4.85%"].map(function (w) { return h("col", { style: "width:" + w }); })),
         ]);
         tabla.appendChild(h("thead", {}, [
           h("tr", {}, [h("th", { colspan: "7", class: "pdf-titulo", text: ficha.titulo })]),
-          h("tr", {}, [h("th", { text: "Indicador" })].concat(ficha.niveles.map(function (nv) { return h("th", { text: nv }); })).concat([1, 2, 3].map(function (x) { return h("th", { class: "pdf-n", text: String(x) }); }))),
+          h("tr", { class: "pdf-cabecera" }, [h("th", { text: "Indicador" })].concat(ficha.niveles.map(function (nv) { return h("th", { text: nv }); })).concat([1, 2, 3].map(function (x) { return h("th", { class: "pdf-n", text: String(x) }); }))),
         ]));
         var tb = h("tbody");
         ficha.indicadores.forEach(function (ind) {
           var v = (d.v || {})[ind.id];
           tb.appendChild(h("tr", {}, [h("th", { text: ind.label })]
-            .concat(ind.d.map(function (texto, i) { return h("td", { class: v === i + 1 ? "pdf-elegido" : "", text: texto }); }))
+            .concat(ind.d.map(function (texto) { return h("td", {}, textoRico(texto)); }))
             .concat([1, 2, 3].map(function (x) { return h("td", { class: "pdf-n" + (v === x ? " pdf-marca" : ""), text: v === x ? "X" : "" }); }))));
         });
-        tabla.appendChild(tb);
-        tabla.appendChild(h("tfoot", {}, [h("tr", {}, [h("td", { colspan: "7", class: "pdf-mejora" }, [
+        tb.appendChild(h("tr", {}, [h("td", { colspan: "7", class: "pdf-mejora" }, [
           h("strong", { text: "PROPUESTAS DE MEJORA:" }),
           h("div", { class: "pdf-mejora-texto", text: (d.mejoras || {})[ficha.id] || "" }),
-        ])])]));
+        ])]));
+        tabla.appendChild(tb);
         pag.appendChild(tabla);
+        pag.appendChild(h("p", { class: "pdf-pie", text: [S.grupo || "", nombreArea(area), etqPn(pn) + " · " + metaPrueba(area, pn).titulo, d.fecha ? "Valorado el " + new Date(d.fecha + "T12:00:00").toLocaleDateString("es-ES") : "Sin valorar"].filter(Boolean).join("   ·   ") }));
         doc.appendChild(pag);
       });
     });
@@ -1410,13 +1448,16 @@ import "../../js/auth.js";
     msg.textContent = "Preparando el PDF…";
     try {
       var html2pdf = await cargarHtml2pdf();
+      await logosListos(doc);
       await html2pdf().set({
-        margin: [10, 10, 10, 10],
+        margin: 0,
         filename: nombre + ".pdf",
         image: { type: "jpeg", quality: 0.95 },
         html2canvas: { scale: 2, backgroundColor: "#ffffff" },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css"], before: ".pdf-salto" },
+        // Cada .pdf-pagina mide exactamente una hoja: no hace falta que
+        // html2pdf calcule saltos (añadiría huecos por redondeo).
+        pagebreak: { mode: [] },
       }).from(doc).save();
       msg.textContent = "PDF descargado.";
     } catch (er) {
