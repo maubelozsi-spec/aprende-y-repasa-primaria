@@ -1255,6 +1255,21 @@ import "../../js/auth.js";
   function plastica() {
     if (!S.plastica || !S.plastica.grupos) {
       S.plastica = S.grupo === GRUPO_ORIGINAL ? plasticaDesdeInicial() : { orden: [], grupos: {} };
+      S.plastica.tardeMarcada = true;
+      guardar("meta");
+    }
+    // Cuaderno cargado antes de existir la marca de entrega tardía: los
+    // 5 que en el papel eran un 0 con un 5 encima pasan a "5t".
+    if (!S.plastica.tardeMarcada) {
+      Object.keys(CE_PLASTICA_TARDE).forEach(function (g) {
+        var gr = S.plastica.grupos[g];
+        if (!gr) return;
+        CE_PLASTICA_TARDE[g].forEach(function (x) {
+          var o = gr.notas[String(x[0])];
+          if (o && o[x[1]] === "5") o[x[1]] = "5t";
+        });
+      });
+      S.plastica.tardeMarcada = true;
       guardar("meta");
     }
     return S.plastica;
@@ -1271,19 +1286,20 @@ import "../../js/auth.js";
     UI.plasticaGrupo = id;
     guardar("meta"); pintar();
   }
-  // "9+1" -> {base: 9, extra: 1}; "—" -> excluida; "" -> vacía.
+  // "9+1" -> {base: 9, extra: 1}; "5t" -> entregado fuera de plazo;
+  // "—" -> excluida; "" -> vacía.
   function leerNotaPlastica(t) {
     t = String(t == null ? "" : t).trim();
     if (!t) return { vacia: true };
     if (t === "—" || t === "-") return { excluida: true };
-    var m = /^(\d{1,2}(?:[.,]\d{1,2})?)(?:\s*\+\s*(\d(?:[.,]\d)?))?$/.exec(t);
+    var m = /^(\d{1,2}(?:[.,]\d{1,2})?)(?:\s*\+\s*(\d(?:[.,]\d)?))?\s*(t)?$/i.exec(t);
     if (!m) return { error: true };
     var base = parseFloat(m[1].replace(",", ".")), extra = m[2] ? parseFloat(m[2].replace(",", ".")) : 0;
     if (base > 10) return { error: true };
-    return { base: base, extra: extra, valor: Math.min(10, base + extra) };
+    return { base: base, extra: extra, valor: Math.min(10, base + extra), tarde: !!m[3] };
   }
   function normalizarNotaPlastica(t) {
-    t = String(t || "").trim().replace(/\s+/g, "");
+    t = String(t || "").trim().replace(/\s+/g, "").replace(/T$/, "t");
     if (t === "-") t = "—";
     return t.replace(",", ".");
   }
@@ -1327,6 +1343,13 @@ import "../../js/auth.js";
     gr.trabajos.forEach(function (tr, j) {
       cab.appendChild(h("th", { class: "pl-trabajo" }, [
         h("button", { type: "button", class: "pl-nombre", title: "Cambiar el nombre, moverlo o quitar este trabajo", text: tr.nombre, onclick: function () { menuTrabajo(gr, j); } }),
+        h("label", { class: "pl-fecha", title: "Día de entrega" }, [
+          h("span", { text: "Entrega" }),
+          h("input", { type: "date", value: tr.fecha || "", "aria-label": "Día de entrega de " + tr.nombre, onchange: function (e) {
+            tr.fecha = e.target.value || "";
+            guardar("meta");
+          } }),
+        ]),
       ]));
     });
     cab.appendChild(h("th", { class: "pl-media", text: "Media" }));
@@ -1341,13 +1364,14 @@ import "../../js/auth.js";
         var val = (gr.notas[k] || {})[tr.id] || "";
         var r = leerNotaPlastica(val);
         var inp = h("input", {
-          type: "text", inputmode: "decimal", class: "pl-celda " + claseNotaPlastica(r), value: verNotaPlastica(val),
-          "aria-label": "Alumno/a " + k + " · " + tr.nombre, maxlength: "6",
+          type: "text", class: "pl-celda " + claseNotaPlastica(r), value: verNotaPlastica(val),
+          title: r.tarde ? "Entregado fuera de plazo" : r.base === 0 ? "No lo trajo el día de entrega" : null,
+          "aria-label": "Alumno/a " + k + " · " + tr.nombre, maxlength: "7",
           onchange: function (e) {
             var t = normalizarNotaPlastica(e.target.value);
             var rr = leerNotaPlastica(t);
             if (rr.error) {
-              e.target.setCustomValidity("Escribe una nota de 0 a 10 (8, 8,5, 9+1) o — si no se valora");
+              e.target.setCustomValidity("Escribe una nota de 0 a 10 (8, 8,5, 9+1, 5t si lo entregó tarde) o — si no se valora");
               e.target.reportValidity();
               return;
             }
@@ -1356,6 +1380,7 @@ import "../../js/auth.js";
             if (t) gr.notas[k][tr.id] = t; else delete gr.notas[k][tr.id];
             e.target.value = verNotaPlastica(t);
             e.target.className = "pl-celda " + claseNotaPlastica(rr);
+            e.target.title = rr.tarde ? "Entregado fuera de plazo" : rr.base === 0 ? "No lo trajo el día de entrega" : "";
             var m = mediaPlastica(gr, k);
             celdasMedia[k].textContent = fmt(m);
             celdasMedia[k].className = "pl-media celda-nota " + nivelNota(m);
@@ -1397,7 +1422,9 @@ import "../../js/auth.js";
           h("button", { type: "button", class: "btn btn-primario", text: "+ Nuevo trabajo", onclick: function () {
             var nombre = prompt("Nombre del nuevo trabajo de " + gr.nombre + ":");
             if (!nombre || !nombre.trim()) return;
-            gr.trabajos.push({ id: "t" + Date.now().toString(36), nombre: nombre.trim().slice(0, 40) });
+            var f = prompt("Día de entrega (dd/mm/aaaa), o déjalo vacío para ponerlo después:", "");
+            var mF = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec((f || "").trim());
+            gr.trabajos.push({ id: "t" + Date.now().toString(36), nombre: nombre.trim().slice(0, 40), fecha: mF ? mF[3] + "-" + ("0" + mF[2]).slice(-2) + "-" + ("0" + mF[1]).slice(-2) : "" });
             guardar("meta"); pintar();
           } }),
           h("button", { type: "button", class: "btn", text: "+ Alumno", title: "Añadir el n.º " + (gr.n + 1) + " a " + gr.nombre, onclick: function () {
@@ -1409,7 +1436,11 @@ import "../../js/auth.js";
         ]),
       ]),
       leyendaNotas(),
-      h("p", { class: "nota-pie", text: "Escribe la nota en la casilla (8 · 8,5 · 9+1 para un punto extra · — si no se valora); Intro pasa al siguiente. El 0 es «no lo trajo el día de entrega». La media no cuenta las casillas vacías ni las «—»; el punto extra suma hasta 10. Pulsa el nombre de un trabajo para renombrarlo, moverlo o quitarlo." }),
+      h("p", { class: "nota-pie" }, [
+        "Escribe la nota en la casilla: 8 · 8,5 · 9+1 (punto extra, hasta 10) · — si no se valora. Intro pasa al siguiente. ",
+        h("strong", { text: "0" }), " = no lo trajo el día de entrega; si lo entrega después, escribe ", h("strong", { text: "5t" }),
+        " (entregado tarde, se marca con ", h("span", { class: "pl-tarde-muestra", text: "t" }), "). La media no cuenta vacías ni «—». Pulsa el nombre de un trabajo para renombrarlo, moverlo o quitarlo.",
+      ]),
       h("div", { class: "col-scroll" }, [tabla]),
     ]));
   }
@@ -1417,7 +1448,7 @@ import "../../js/auth.js";
   function claseNotaPlastica(r) {
     if (r.excluida) return "pl-excluida";
     if (r.valor === undefined) return "";
-    return nivelNota(r.valor) + (r.base === 0 ? " pl-cero" : "");
+    return nivelNota(r.valor) + (r.base === 0 ? " pl-cero" : "") + (r.tarde ? " pl-tarde" : "");
   }
 
   function menuTrabajo(gr, j) {
