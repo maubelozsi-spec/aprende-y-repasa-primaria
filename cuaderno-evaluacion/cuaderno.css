@@ -903,3 +903,8 @@ body { font-size: 14px; }
 .tabla-plastica .pl-celda.nota-b, .tabla-plastica tfoot td.nota-b { background: var(--b-bg); color: var(--b-tx); }
 .tabla-plastica .pl-celda.nota-n, .tabla-plastica tfoot td.nota-n { background: var(--n-bg); color: var(--n-tx); }
 .tabla-plastica .pl-celda.nota-sb, .tabla-plastica tfoot td.nota-sb { background: var(--sb-bg); color: var(--sb-tx); }
+/* Entregado fuera de plazo y día de entrega de cada trabajo. */
+.pl-fecha { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 4px 4px; font-size: .64rem; font-weight: 600; color: var(--texto-3); }
+.pl-fecha input { font: inherit; font-size: .72rem; border: 1px solid var(--borde); border-radius: 5px; padding: 1px 3px; background: var(--superficie); color: var(--texto-2); max-width: 118px; }
+.tabla-plastica .pl-celda.pl-tarde { box-shadow: inset 0 -3px 0 #c2410c; }
+.pl-tarde-muestra { display: inline-block; padding: 0 5px; font-weight: 800; box-shadow: inset 0 -3px 0 #c2410c; }
