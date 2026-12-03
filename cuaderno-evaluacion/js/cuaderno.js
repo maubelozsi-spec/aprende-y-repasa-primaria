@@ -1282,7 +1282,30 @@ import "../../js/auth.js";
       S.plastica.tardeMarcada = true;
       guardar("meta");
     }
+    // Alumna nueva en 5.º B (3-dic-2026): entra como n.º 8 y los demás
+    // avanzan un número (la clase pasa a 26). Se hace una sola vez.
+    S.plastica.cambios = S.plastica.cambios || {};
+    if (!S.plastica.cambios.alumna5B8 && S.grupo === GRUPO_ORIGINAL) {
+      var g5b = S.plastica.grupos["5B"];
+      var vacio26 = g5b && !Object.keys(g5b.notas["26"] || {}).length;
+      if (g5b && (g5b.n === 25 || (g5b.n === 26 && vacio26))) {
+        g5b.n = 25;
+        insertarAlumnoPlastica(g5b, 8);
+      }
+      S.plastica.cambios.alumna5B8 = true;
+      guardar("meta");
+    }
     return S.plastica;
+  }
+  // Inserta un alumno en la posición pos: sus casillas quedan vacías y los
+  // que van detrás avanzan un número con todas sus notas.
+  function insertarAlumnoPlastica(gr, pos) {
+    for (var k = gr.n; k >= pos; k--) {
+      if (gr.notas[String(k)]) gr.notas[String(k + 1)] = gr.notas[String(k)];
+      else delete gr.notas[String(k + 1)];
+    }
+    gr.notas[String(pos)] = {};
+    gr.n++;
   }
   function nuevoGrupoPlastica() {
     var P = plastica();
@@ -1550,6 +1573,16 @@ import "../../js/auth.js";
             var f = prompt("Día de entrega (dd/mm/aaaa), o déjalo vacío para ponerlo después:", "");
             var mF = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec((f || "").trim());
             gr.trabajos.push({ id: "t" + Date.now().toString(36), nombre: nombre.trim().slice(0, 40), fecha: mF ? mF[3] + "-" + ("0" + mF[2]).slice(-2) + "-" + ("0" + mF[1]).slice(-2) : "" });
+            guardar("meta"); pintar();
+          } }),
+          h("button", { type: "button", class: "btn", text: "Insertar alumno", title: "Meter un alumno nuevo en un número de la lista; los que van detrás avanzan uno", onclick: function () {
+            if (gr.n >= MAX_ALUMNOS) { alert("Como mucho " + MAX_ALUMNOS + " alumnos por grupo."); return; }
+            var r = prompt("¿Qué número de lista tiene el alumno nuevo en " + gr.nombre + "? (1 a " + (gr.n + 1) + ")\nLos que van detrás avanzan un número con sus notas.", "");
+            if (r === null) return;
+            var pos = parseInt(r, 10);
+            if (!(pos >= 1 && pos <= gr.n + 1)) { alert("Escribe un número del 1 al " + (gr.n + 1) + "."); return; }
+            if (!confirm("El nuevo alumno será el n.º " + pos + " de " + gr.nombre + " con las casillas vacías. Del " + pos + " al " + gr.n + " pasan a ser del " + (pos + 1) + " al " + (gr.n + 1) + ". ¿Seguir?")) return;
+            insertarAlumnoPlastica(gr, pos);
             guardar("meta"); pintar();
           } }),
           h("button", { type: "button", class: "btn", text: "+ Alumno", title: "Añadir el n.º " + (gr.n + 1) + " a " + gr.nombre, onclick: function () {
