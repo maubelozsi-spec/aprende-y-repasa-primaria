@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller de Fichas · Matemáticas de Primaria</title>
+<link rel="stylesheet" href="estilos.css?v=18">
+</head>
+<body>
+<header class="barra">
+  <div class="marca"><span class="logo" aria-hidden="true">✎</span> Taller de Fichas <small>Matemáticas de 1.º a 6.º</small></div>
+  <div class="acciones">
+    <button id="btn-imprimir" class="principal">Imprimir / PDF</button>
+    <button id="btn-word">Descargar Word</button>
+    <button id="btn-deshacer" title="Deshacer el último cambio (Ctrl+Z)" disabled>Deshacer</button>
+    <button id="btn-ayuda" aria-haspopup="dialog">Ayuda</button>
+  </div>
+</header>
+
+<dialog id="ayuda" class="ayuda">
+  <form method="dialog"><button class="cerrar" aria-label="Cerrar">×</button></form>
+  <h2>Cómo se usa</h2>
+  <h3>Hacer una ficha</h3>
+  <ol>
+    <li>Elige el curso y una <b>ficha modelo</b> (repaso general o uno de los sentidos del currículo) y pulsa <b>Cargar ficha modelo</b>, o <b>Ficha vacía</b> para empezar de cero.</li>
+    <li>En <b>Ejercicios</b>, elige un tipo en el desplegable para añadirlo. Cada bloque se puede abrir para cambiar el enunciado, cuántos ejercicios salen, las columnas y sus opciones.</li>
+    <li>Con las flechas cambias el orden; con ⧉ lo duplicas y con × lo quitas. Si te equivocas, pulsa <b>Deshacer</b> (o Ctrl+Z).</li>
+    <li>La vista previa de la derecha es exactamente lo que se imprime.</li>
+  </ol>
+  <h3>Números, versiones y soluciones</h3>
+  <p><b>Otros números</b> cambia todos los datos. El <b>código</b> (por ejemplo 4545-A) guarda la ficha: con <b>Usar un código</b> vuelves a sacar la misma. Las versiones <b>B, C y D</b> tienen los mismos ejercicios con otros números, para que no se copien; si marcas <b>Sacar las cuatro versiones</b>, se imprimen o descargan todas seguidas. Marca <b>Hoja de soluciones</b> para tener las respuestas al final.</p>
+  <h3>Imprimir, PDF y Word</h3>
+  <p><b>Imprimir / PDF</b> abre el cuadro de impresión; para guardar en PDF elige «Guardar como PDF». Si la ficha tiene <b>Medir con regla</b>, imprime al 100 % (sin «ajustar a la página»). <b>Descargar Word</b> crea un documento con los títulos y enunciados editables y cada ejercicio como imagen.</p>
+  <h3>Plantillas</h3>
+  <p>Guarda las fichas que uses a menudo. Se quedan en este navegador; con <b>Exportar copia</b> te las llevas a otro ordenador y allí usas <b>Importar copia</b>.</p>
+  <h3>Escribir tus propios problemas</h3>
+  <p>Añade <b>Problemas propios (con datos que cambian)</b> y escribe un problema por línea. Pon entre llaves los datos que deben cambiar y, al final, <b>=</b> con la operación que da la respuesta y su unidad.</p>
+  <pre>{n} tiene {a:20-60} cromos y regala {b:5-a}. ¿Cuántos le quedan? = a - b cromos</pre>
+  <table>
+    <tr><td><code>{a:10-50}</code></td><td>un número del 10 al 50</td></tr>
+    <tr><td><code>{p:1,20-9,90}</code></td><td>un decimal (con tantos decimales como escribas)</td></tr>
+    <tr><td><code>{b:2-a}</code></td><td>los límites pueden usar datos anteriores</td></tr>
+    <tr><td><code>{c:20-200 de 5 en 5}</code></td><td>de 5 en 5</td></tr>
+    <tr><td><code>{f:peras|manzanas}</code></td><td>una palabra o un número de la lista</td></tr>
+    <tr><td><code>{t=a*b}</code></td><td>un dato calculado con otros</td></tr>
+    <tr><td><code>{n}</code> <code>{n2}</code></td><td>nombres de niños y niñas distintos</td></tr>
+    <tr><td><code>{b}</code></td><td>vuelve a escribir un dato ya elegido</td></tr>
+    <tr><td><code>{si a &gt; b}</code></td><td>condición que deben cumplir los datos</td></tr>
+    <tr><td><code>{h:hora 540-720 de 5 en 5}</code></td><td>una hora entre las 9:00 y las 12:00 (en minutos desde las 0:00)</td></tr>
+  </table>
+  <p>Operaciones: <code>+ - * / ( )</code> (también <code>× x ÷ :</code>). Para repartos con resto: <code>cociente(a; b)</code> y <code>resto(a; b)</code>. Si el problema tiene dos preguntas, pon otro <b>=</b> con la segunda respuesta.</p>
+  <p>Para que una división salga exacta, elige primero el divisor: <code>{b:2-9} … {a:10-90 de b en b}</code>. La app repite los datos hasta que el resultado tiene sentido (sin restas negativas ni divisiones con decimales sueltos). Si un problema está mal escrito, la ficha te dice qué corregir.</p>
+</dialog>
+
+<main class="app">
+  <aside class="panel" aria-label="Configuración de la ficha">
+    <details open>
+      <summary>Ficha</summary>
+      <label>Título<input id="titulo" type="text"></label>
+      <div class="fila2">
+        <label>Curso<select id="curso"><option value="1">1.º</option><option value="2">2.º</option><option value="3">3.º</option><option value="4">4.º</option><option value="5">5.º</option><option value="6">6.º</option></select></label>
+        <label>Miles<select id="miles"><option value=".">3.456</option><option value=" ">3 456</option><option value="">3456</option></select></label>
+      </div>
+      <label>Tamaño de letra<select id="letra"><option value="normal">Normal</option><option value="grande">Grande</option><option value="muy-grande">Muy grande</option></select></label>
+      <label>Centro (opcional)<input id="centro" type="text" placeholder="CEIP …"></label>
+      <label class="chk"><input id="nombre" type="checkbox"> Línea para el nombre</label>
+      <label class="chk"><input id="fecha" type="checkbox"> Línea para la fecha</label>
+      <label class="chk"><input id="soluciones" type="checkbox"> Hoja de soluciones al final</label>
+      <label>Ficha modelo del curso<select id="modelo"></select></label>
+      <div class="fila-botones"><button id="btn-ejemplo">Cargar ficha modelo</button><button id="btn-vaciar">Ficha vacía</button></div>
+    </details>
+
+    <details open>
+      <summary>Números de la ficha</summary>
+      <p class="nota">El código guarda los números: con el mismo código sale la misma ficha. Las versiones B, C y D tienen los mismos ejercicios con otros números, para que no se copien.</p>
+      <div class="codigo-fila">Código <b id="codigo"></b>
+        <label class="en-linea">Versión <select id="version"><option>A</option><option>B</option><option>C</option><option>D</option></select></label></div>
+      <div class="fila-botones"><button id="btn-nuevos">Otros números</button><button id="btn-codigo">Usar un código</button></div>
+      <label class="chk"><input id="todas" type="checkbox"> Sacar las cuatro versiones (A, B, C y D) para imprimir o descargar</label>
+    </details>
+
+    <details open>
+      <summary>Ejercicios</summary>
+      <select id="nuevo-tipo" aria-label="Añadir ejercicio"></select>
+      <label class="chk"><input id="verTodos" type="checkbox"> Ver ejercicios de todos los cursos</label>
+      <div id="secciones"></div>
+    </details>
+
+    <details>
+      <summary>Plantillas guardadas</summary>
+      <p class="nota">Se guardan en este navegador. Exporta una copia para llevarlas a otro ordenador.</p>
+      <ul id="plantillas" class="lista-plantillas"></ul>
+      <div class="fila-botones"><button id="btn-guardar">Guardar esta ficha</button><button id="btn-exportar">Exportar copia</button>
+        <label class="boton-archivo">Importar copia<input id="importar" type="file" accept=".json,application/json"></label></div>
+    </details>
+  </aside>
+
+  <section id="vista" class="vista" aria-label="Vista previa de la ficha"></section>
+</main>
+
+<script src="js/comun.js?v=18"></script>
+<script src="js/operaciones.js?v=18"></script>
+<script src="js/mas-ejercicios.js?v=18"></script>
+<script src="js/mas-ejercicios2.js?v=18"></script>
+<script src="js/mas-ejercicios3.js?v=18"></script>
+<script src="js/mas-ejercicios4.js?v=18"></script>
+<script src="js/problemas.js?v=18"></script>
+<script src="js/modelos.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
+</body>
+</html>
