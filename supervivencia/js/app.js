@@ -100,7 +100,8 @@
           <a href="#/s/plan"><span>📋</span>Plan de actuación</a>
           <a href="#/a/cuanto-en-casa"><span>🏠</span>¿Cuánto en casa?</a>
           <a href="#/plan-familiar"><span>👪</span>Mi plan familiar</a>
-          <a href="#/mapa"><span>📍</span>Mi mapa y GPS</a>
+          <a href="#/mapa-offline"><span>🗺️</span>Mapa sin conexión y compartir ubicación</a>
+          <a href="#/mapa"><span>📍</span>Mi mapa (foto) y GPS</a>
           <a href="#/despensa"><span>🥫</span>Mi despensa</a>
           <a href="#/a/telefonos"><span>📞</span>Teléfonos</a>
         </div>
@@ -260,6 +261,7 @@
       <div class="urgente">
         <a href="#/plan-familiar" style="background:var(--nota);border-color:var(--nota-b)"><span>👪</span>Mi plan familiar (rellenar e imprimir)</a>
         <a href="#/mapa" style="background:var(--nota);border-color:var(--nota-b)"><span>📍</span>Mi mapa sin conexión y puntos GPS</a>
+        <a href="#/mapa-offline" style="background:var(--nota);border-color:var(--nota-b)"><span>🗺️</span>Mapa sin conexión, ubicación y rutas</a>
         <a href="#/despensa" style="background:var(--nota);border-color:var(--nota-b)"><span>🥫</span>Mi despensa y caducidades</a>
         <a href="#/urgencia" style="background:var(--nota);border-color:var(--nota-b)"><span>🆘</span>¿Qué hago ahora?</a>
       </div>
