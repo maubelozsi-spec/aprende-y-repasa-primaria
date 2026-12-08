@@ -483,6 +483,12 @@
         <button class="btn" id="aj-borrar">Borrar mis marcas y favoritos</button>
         <p class="desc" style="margin-top:8px">La copia incluye plan familiar, despensa, puntos GPS, casillas y favoritos (no las imágenes de los mapas). Guárdala en otro móvil o en un USB.</p>
       </section>
+      ${window.Android ? "" : `<section class="herr">
+        <h2>App para Android</h2>
+        <p class="desc">Descarga la app (APK) para tenerla instalada con todo el contenido dentro, sin depender del navegador. Necesitas conexión solo para descargarla.</p>
+        <a class="btn prim" href="https://github.com/maubelozsi-spec/aprende-y-repasa-primaria/releases/download/supervivencia-apk/Supervivencia.apk">📲 Descargar APK</a>
+        <p class="desc" style="margin-top:8px">Al instalarla, Android pedirá permitir «instalar apps de origen desconocido» para tu navegador. Tus datos de la web no pasan solos a la app: usa Exportar aquí e Importar en la app.</p>
+      </section>`}
       <p><a href="#/a/acerca">Sobre esta aplicación</a> · <a href="#/s/fuentes">Fuentes</a></p>`;
     const sel = $("#aj-tema");
     sel.value = localStorage.getItem("sv:tema") || "auto";
@@ -497,9 +503,11 @@
     };
     $("#aj-exp").onclick = () => {
       const datos = Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("sv:")).map((k) => [k, localStorage.getItem(k)]));
+      const nombre = "supervivencia-copia-" + new Date().toISOString().slice(0, 10) + ".json";
+      if (window.Android && window.Android.guardarArchivo) { window.Android.guardarArchivo(nombre, JSON.stringify(datos, null, 1)); return; }
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" }));
-      a.download = "supervivencia-copia-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.download = nombre;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
@@ -515,6 +523,7 @@
       } catch (err) { alert("El archivo no es una copia válida."); }
     };
     const p = $("#aj-offline");
+    if (window.Android) { p.textContent = "✅ App de Android: toda la guía está dentro del móvil y funciona sin internet."; return; }
     if (!("serviceWorker" in navigator)) { p.textContent = "Este navegador no permite guardar la app para usarla sin conexión. Usa «Imprimir todo»."; return; }
     navigator.serviceWorker.getRegistration().then(async (reg) => {
       const n = (await caches.keys()).some((k) => k.startsWith("supervivencia-"));
@@ -581,7 +590,7 @@
   router();
 
   // Service worker (solo en http/https; abriendo el archivo directamente también funciona sin él)
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !window.Android) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 })();

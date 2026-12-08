@@ -5,3 +5,12 @@
 # bancos de contenido, no debe subirse al repositorio público.
 Material SM/
 fichas-ejemplo/
+
+# App Android de Supervivencia (se genera en GitHub Actions)
+android-supervivencia/.gradle/
+android-supervivencia/build/
+android-supervivencia/app/build/
+android-supervivencia/app/src/main/assets/www/
+android-supervivencia/local.properties
+*.jks
+*.keystore

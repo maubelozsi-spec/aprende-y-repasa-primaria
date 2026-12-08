@@ -19,6 +19,8 @@
         document.documentElement.dataset.tema = t;
         if (f) document.documentElement.style.setProperty("--fs", f + "px");
       } catch (e) {}
+      // Dentro de la app de Android, imprimir usa el servicio de impresión del sistema.
+      if (window.Android && window.Android.imprimir) window.print = function () { window.Android.imprimir(); };
     })();
   </script>
 </head>
