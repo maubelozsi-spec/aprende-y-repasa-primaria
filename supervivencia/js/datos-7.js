@@ -311,3 +311,45 @@ ${fuente("Estadísticas y recomendaciones de los grupos de rescate en montaña d
     ],
   });
 })();
+
+// Ficha de uso del mapa sin conexión, al principio de la sección «Mapas»
+(function () {
+  const { aviso, nota, pasos, lista, fuente } = window.H;
+  const sec = SECCIONES.find((s) => s.id === "mapas");
+  if (!sec) return;
+  sec.articulos.unshift({
+    id: "mapa-app",
+    titulo: "Mapa sin conexión de esta app: descargar, ubicarte, compartir y grabar rutas",
+    html: `
+<p><a class="btn prim" href="#/mapa-offline">🗺️ Abrir el mapa sin conexión</a></p>
+<h3>1. Descarga hoy tus zonas (con wifi)</h3>
+${pasos([
+  "Abre el mapa, elige el tipo (callejero, topográfico o foto aérea) y encuadra la zona.",
+  "Elige el detalle máximo. Para tu barrio, «Barrio» o «Calle». Para la provincia o una ruta larga, «Comarca».",
+  "Pulsa «Descargar la zona visible». La app te dice antes cuántas teselas y megas ocupa.",
+  "Repite con: tu casa, el colegio y el trabajo, la casa de familiares, los puntos de encuentro, el hospital y la ruta de evacuación.",
+])}
+${nota("Un barrio a máximo detalle ocupa unos 10–30 MB; la provincia a nivel comarca, unos 20–60 MB. Puedes borrar zonas cuando quieras.")}
+<h3>2. Ubícate (el GPS no necesita internet)</h3>
+${lista([
+  "«Dónde estoy» marca tu posición en el mapa con un círculo de precisión. Al aire libre es más rápido y preciso.",
+  "«Seguirme» mantiene el mapa centrado mientras andas.",
+  "«Marcar punto» o una pulsación larga en el mapa guardan lugares (encuentro, agua, farmacia…). Son los mismos puntos de <a href=\"#/mapa\">Mis puntos GPS</a>.",
+])}
+<h3>3. Comparte tu ubicación con la familia</h3>
+${lista([
+  "«SMS a toda la familia» abre un SMS con tus coordenadas y enlaces de mapa a los teléfonos del <a href=\"#/plan-familiar\">plan familiar</a>. <strong>El SMS funciona sin internet</strong> si hay cobertura, y suele pasar cuando las llamadas no.",
+  "Quien lo reciba con esta app puede pulsar «Añadir ubicación recibida», pegar el mensaje y verte en su mapa descargado, también sin internet.",
+  "Con internet también puedes usar WhatsApp o «Compartir…».",
+])}
+<h3>4. Graba y comparte rutas</h3>
+${lista([
+  "«Grabar ruta» guarda tu recorrido. En la app de Android sigue grabando con la pantalla apagada; en el navegador, solo con la app abierta.",
+  "Al terminar, «Compartir» envía la ruta como archivo GPX (el formato estándar). Quien la reciba la abre con «Abrir GPX recibido» o con cualquier app de mapas.",
+  "«Compartir mis puntos (GPX)» envía de una vez los puntos de encuentro de la familia.",
+])}
+${aviso("Esta app no comparte tu ubicación en tiempo real: eso necesita internet y un servidor. Para seguimiento en directo con internet, usa la ubicación en tiempo real de WhatsApp o Google Maps. Lo que envía la app es una foto fija de dónde estás.")}
+${fuente("Cartografía del Instituto Geográfico Nacional (IGN Base, MTN y PNOA), licencia CC BY 4.0 ign.es; visor Leaflet (licencia BSD).")}
+`,
+  });
+})();
