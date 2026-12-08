@@ -72,6 +72,14 @@
   function titulo(t) { document.title = t ? `${t} · Supervivencia` : "Supervivencia · Banco de memoria"; }
 
   // ---------- Vistas ----------
+  function avisoDespensa() {
+    if (!window.SV_DESPENSA_ALERTAS) return "";
+    const { caducados, pronto } = window.SV_DESPENSA_ALERTAS();
+    if (!caducados && !pronto) return "";
+    const t = [caducados && `${caducados} caducado${caducados > 1 ? "s" : ""}`, pronto && `${pronto} caduca${pronto > 1 ? "n" : ""} en 30 días`].filter(Boolean).join(" · ");
+    return `<a class="aviso-despensa" href="#/despensa">🥫 Despensa: ${t}. Revisar y reponer →</a>`;
+  }
+
   function vistaInicio() {
     marcarNav("inicio");
     titulo("");
@@ -80,6 +88,8 @@
       <section class="portada">
         <h1>Banco de memoria de supervivencia</h1>
         <p class="lema">${total} fichas con dibujos para apagones, crisis y emergencias. Funciona sin internet. Emergencias: <strong>112</strong>.</p>
+        <a class="btn-urgencia" href="#/urgencia"><span aria-hidden="true">🆘</span>¿Qué hago ahora?<small>Pasos inmediatos para cada emergencia</small></a>
+        ${avisoDespensa()}
         <div class="urgente">
           <a href="#/a/primeros-minutos"><span>⚡</span>Se ha ido la luz</a>
           <a href="#/a/agua-desinfectar"><span>💧</span>Potabilizar agua</a>
@@ -91,6 +101,8 @@
           <a href="#/a/cuanto-en-casa"><span>🏠</span>¿Cuánto en casa?</a>
           <a href="#/plan-familiar"><span>👪</span>Mi plan familiar</a>
           <a href="#/mapa"><span>📍</span>Mi mapa y GPS</a>
+          <a href="#/despensa"><span>🥫</span>Mi despensa</a>
+          <a href="#/a/telefonos"><span>📞</span>Teléfonos</a>
         </div>
         <div class="grid">
           ${SECCIONES.map((s) => `
@@ -248,6 +260,8 @@
       <div class="urgente">
         <a href="#/plan-familiar" style="background:var(--nota);border-color:var(--nota-b)"><span>👪</span>Mi plan familiar (rellenar e imprimir)</a>
         <a href="#/mapa" style="background:var(--nota);border-color:var(--nota-b)"><span>📍</span>Mi mapa sin conexión y puntos GPS</a>
+        <a href="#/despensa" style="background:var(--nota);border-color:var(--nota-b)"><span>🥫</span>Mi despensa y caducidades</a>
+        <a href="#/urgencia" style="background:var(--nota);border-color:var(--nota-b)"><span>🆘</span>¿Qué hago ahora?</a>
       </div>
 
       <section class="herr">
@@ -467,7 +481,7 @@
         <button class="btn" id="aj-exp">⬇️ Exportar copia de mis datos</button>
         <label class="btn" style="cursor:pointer">⬆️ Importar copia<input type="file" id="aj-imp" accept="application/json,.json" hidden></label>
         <button class="btn" id="aj-borrar">Borrar mis marcas y favoritos</button>
-        <p class="desc" style="margin-top:8px">La copia incluye plan familiar, puntos GPS, casillas y favoritos (no las imágenes de los mapas). Guárdala en otro móvil o en un USB.</p>
+        <p class="desc" style="margin-top:8px">La copia incluye plan familiar, despensa, puntos GPS, casillas y favoritos (no las imágenes de los mapas). Guárdala en otro móvil o en un USB.</p>
       </section>
       <p><a href="#/a/acerca">Sobre esta aplicación</a> · <a href="#/s/fuentes">Fuentes</a></p>`;
     const sel = $("#aj-tema");
@@ -478,7 +492,7 @@
     fs.oninput = () => { localStorage.setItem("sv:fuente", fs.value); document.documentElement.style.setProperty("--fs", fs.value + "px"); };
     $("#aj-borrar").onclick = () => {
       if (!confirm("¿Borrar todas las casillas marcadas, favoritos y valores de las calculadoras?")) return;
-      Object.keys(localStorage).filter((k) => k.startsWith("sv:") && k !== "sv:tema" && k !== "sv:fuente").forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).filter((k) => /^sv:(chk:|favs$|corte$|t:)/.test(k)).forEach((k) => localStorage.removeItem(k));
       alert("Hecho.");
     };
     $("#aj-exp").onclick = () => {
@@ -535,7 +549,7 @@
     window.scrollTo(0, 0);
     (window.SV_LIMPIAR || []).splice(0).forEach((f) => { try { f(); } catch (e) {} });
     const extra = (window.SV_VISTAS || {})[ruta];
-    if (extra) { marcarNav("herramientas"); titulo(extra.titulo); extra.fn(main, arg); $("#q").value = ""; return; }
+    if (extra) { marcarNav(extra.nav || "herramientas"); titulo(extra.titulo); extra.fn(main, arg); $("#q").value = ""; return; }
     switch (ruta) {
       case "s": vistaSeccion(arg); break;
       case "a": vistaArticulo(arg); break;
