@@ -87,6 +87,10 @@
           <a href="#/a/hemorragias"><span>🩸</span>Hemorragia</a>
           <a href="#/a/intoxicaciones"><span>☠️</span>Monóxido / intoxicación</a>
           <a href="#/herramientas"><span>🔦</span>Linterna y SOS</a>
+          <a href="#/s/plan"><span>📋</span>Plan de actuación</a>
+          <a href="#/a/cuanto-en-casa"><span>🏠</span>¿Cuánto en casa?</a>
+          <a href="#/plan-familiar"><span>👪</span>Mi plan familiar</a>
+          <a href="#/mapa"><span>📍</span>Mi mapa y GPS</a>
         </div>
         <div class="grid">
           ${SECCIONES.map((s) => `
@@ -240,6 +244,11 @@
     const corte = LS.get("corte", null);
     main.innerHTML = `
       <h1>Herramientas</h1>
+
+      <div class="urgente">
+        <a href="#/plan-familiar" style="background:var(--nota);border-color:var(--nota-b)"><span>👪</span>Mi plan familiar (rellenar e imprimir)</a>
+        <a href="#/mapa" style="background:var(--nota);border-color:var(--nota-b)"><span>📍</span>Mi mapa sin conexión y puntos GPS</a>
+      </div>
 
       <section class="herr">
         <h2>🔦 Linterna y SOS</h2>
@@ -455,7 +464,10 @@
       <section class="herr">
         <h2>Datos guardados</h2>
         <p class="desc">Las casillas marcadas, los favoritos y los cálculos solo se guardan en este dispositivo.</p>
+        <button class="btn" id="aj-exp">⬇️ Exportar copia de mis datos</button>
+        <label class="btn" style="cursor:pointer">⬆️ Importar copia<input type="file" id="aj-imp" accept="application/json,.json" hidden></label>
         <button class="btn" id="aj-borrar">Borrar mis marcas y favoritos</button>
+        <p class="desc" style="margin-top:8px">La copia incluye plan familiar, puntos GPS, casillas y favoritos (no las imágenes de los mapas). Guárdala en otro móvil o en un USB.</p>
       </section>
       <p><a href="#/a/acerca">Sobre esta aplicación</a> · <a href="#/s/fuentes">Fuentes</a></p>`;
     const sel = $("#aj-tema");
@@ -469,6 +481,25 @@
       Object.keys(localStorage).filter((k) => k.startsWith("sv:") && k !== "sv:tema" && k !== "sv:fuente").forEach((k) => localStorage.removeItem(k));
       alert("Hecho.");
     };
+    $("#aj-exp").onclick = () => {
+      const datos = Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("sv:")).map((k) => [k, localStorage.getItem(k)]));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" }));
+      a.download = "supervivencia-copia-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    $("#aj-imp").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const datos = JSON.parse(await f.text());
+        const ks = Object.keys(datos).filter((k) => k.startsWith("sv:") && typeof datos[k] === "string");
+        if (!ks.length) throw 0;
+        if (!confirm(`¿Importar ${ks.length} datos? Sustituirán a los actuales con el mismo nombre.`)) return;
+        ks.forEach((k) => localStorage.setItem(k, datos[k]));
+        alert("Copia importada.");
+      } catch (err) { alert("El archivo no es una copia válida."); }
+    };
     const p = $("#aj-offline");
     if (!("serviceWorker" in navigator)) { p.textContent = "Este navegador no permite guardar la app para usarla sin conexión. Usa «Imprimir todo»."; return; }
     navigator.serviceWorker.getRegistration().then(async (reg) => {
@@ -476,7 +507,7 @@
       p.innerHTML = reg && reg.active && n
         ? "✅ La guía completa está guardada en este dispositivo y funciona sin internet."
         : "⏳ Guardando la guía para usarla sin conexión… Mantén la página abierta unos segundos con internet.";
-    });
+       }).catch(() => { p.textContent = "Abierta como archivo local: funciona sin conexión mientras tengas este archivo y su carpeta."; });
   }
 
   function vistaImprimir() {
@@ -502,6 +533,9 @@
     const h = decodeURIComponent(location.hash.slice(1) || "/");
     const [, ruta, arg = ""] = h.split("/");
     window.scrollTo(0, 0);
+    (window.SV_LIMPIAR || []).splice(0).forEach((f) => { try { f(); } catch (e) {} });
+    const extra = (window.SV_VISTAS || {})[ruta];
+    if (extra) { marcarNav("herramientas"); titulo(extra.titulo); extra.fn(main, arg); $("#q").value = ""; return; }
     switch (ruta) {
       case "s": vistaSeccion(arg); break;
       case "a": vistaArticulo(arg); break;

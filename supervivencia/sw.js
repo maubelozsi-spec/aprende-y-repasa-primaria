@@ -1,7 +1,7 @@
 // Service worker de «Supervivencia»: guarda TODA la guía al instalarse
 // para que funcione sin conexión desde la primera visita.
 // Subir VERSION al cambiar cualquier archivo.
-const VERSION = "supervivencia-v1";
+const VERSION = "supervivencia-v2";
 const ARCHIVOS = [
   "./",
   "index.html",
@@ -13,6 +13,8 @@ const ARCHIVOS = [
   "js/datos-2.js",
   "js/datos-3.js",
   "js/datos-4.js",
+  "js/datos-5.js",
+  "js/herramientas2.js",
   "js/app.js",
   "icons/icono.svg",
   "icons/icon-192.png",
