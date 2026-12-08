@@ -59,7 +59,7 @@ jobs:
         run: |
           W=android-supervivencia/app/src/main/assets/www
           rm -rf "$W" && mkdir -p "$W"
-          cp -r supervivencia/index.html supervivencia/manifest.json supervivencia/css supervivencia/js supervivencia/icons "$W"/
+          cp -r supervivencia/index.html supervivencia/manifest.json supervivencia/css supervivencia/js supervivencia/lib supervivencia/icons "$W"/
 
       - name: Preparar la clave de firma
         env:

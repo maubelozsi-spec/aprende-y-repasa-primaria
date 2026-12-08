@@ -103,9 +103,10 @@
     { id: "perdido", icono: "🧭", titulo: "Me he perdido", pasos: [
       "Para (método PARA): siéntate, bebe, respira. No sigas andando a ciegas.",
       "Mira tu posición con el GPS del móvil (funciona sin internet) y apunta las coordenadas.",
+      "Envía tu ubicación por SMS a la familia desde el mapa (el SMS funciona sin internet si hay cobertura).",
       "Si tienes cobertura, llama al 112 y da las coordenadas. Ahorra batería.",
       "Si no sabes volver: quédate en un sitio visible, abrígate y haz señales (3 pitidos, 3 destellos).",
-    ], fichas: ["cabeza-fria", "orientarse", "senales-socorro"], herramienta: ["#/mapa", "Ver mi posición GPS"] },
+    ], fichas: ["cabeza-fria", "orientarse", "senales-socorro"], herramienta: ["#/mapa-offline", "Ver mi posición en el mapa"] },
   ];
 
   function vistaUrgencia(main, arg) {

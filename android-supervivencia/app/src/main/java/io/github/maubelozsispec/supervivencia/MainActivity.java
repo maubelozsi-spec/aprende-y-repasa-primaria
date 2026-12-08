@@ -22,9 +22,13 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.WindowManager;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
+
+import org.json.JSONArray;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -42,6 +46,7 @@ public class MainActivity extends Activity {
     private static final String INICIO = "https://" + HOST + "/assets/www/index.html";
     private static final int REQ_ARCHIVO = 1;
     private static final int REQ_GPS = 2;
+    private static final int REQ_RUTA = 3;
 
     private WebView web;
     private WebViewAssetLoader cargador;
@@ -126,7 +131,22 @@ public class MainActivity extends Activity {
 
     private void abrirFuera(Uri u) {
         String esq = u.getScheme() == null ? "" : u.getScheme();
-        Intent i = new Intent(esq.equals("tel") ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, u);
+        Intent i;
+        if (esq.equals("sms") || esq.equals("smsto")) {
+            // sms:tel1,tel2?body=texto → app de mensajes con destinatarios y texto
+            String ssp = u.getEncodedSchemeSpecificPart();
+            String tels = ssp, cuerpo = null;
+            int q = ssp.indexOf('?');
+            if (q >= 0) {
+                tels = ssp.substring(0, q);
+                Uri tmp = Uri.parse("x://y?" + ssp.substring(q + 1));
+                cuerpo = tmp.getQueryParameter("body");
+            }
+            i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.decode(tels)));
+            if (cuerpo != null) i.putExtra("sms_body", cuerpo);
+        } else {
+            i = new Intent(esq.equals("tel") ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, u);
+        }
         try {
             startActivity(i);
         } catch (Exception e) {
@@ -194,6 +214,104 @@ public class MainActivity extends Activity {
                 aviso("No se pudo guardar la copia");
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public void compartir(String texto) {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto);
+            runOnUiThread(() -> {
+                try { startActivity(Intent.createChooser(i, "Compartir")); }
+                catch (Exception e) { aviso("No hay ninguna aplicación para compartir"); }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean compartirArchivo(String nombre, String texto, String mime, String resumen) {
+            try {
+                File dir = new File(getCacheDir(), "compartir");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, nombre.replaceAll("[^A-Za-z0-9._-]", "_"));
+                try (FileOutputStream os = new FileOutputStream(f)) { os.write(texto.getBytes(StandardCharsets.UTF_8)); }
+                Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".archivos", f);
+                Intent i = new Intent(Intent.ACTION_SEND).setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime)
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if (resumen != null && !resumen.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, resumen);
+                runOnUiThread(() -> {
+                    try { startActivity(Intent.createChooser(i, "Compartir")); }
+                    catch (Exception e) { aviso("No hay ninguna aplicación para compartir"); }
+                });
+                return true;
+            } catch (Exception e) {
+                aviso("No se pudo preparar el archivo");
+                return false;
+            }
+        }
+
+        /** Empieza a grabar la ruta. Devuelve false si falta el permiso (y lo pide). */
+        @JavascriptInterface
+        public boolean trackIniciar() {
+            boolean gps = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            boolean notif = Build.VERSION.SDK_INT < 33
+                    || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+            if (!gps) {
+                String[] p = Build.VERSION.SDK_INT >= 33
+                        ? new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS}
+                        : new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
+                runOnUiThread(() -> requestPermissions(p, REQ_RUTA));
+                return false;
+            }
+            // Sin permiso de notificaciones se graba igual; solo no se ve el aviso.
+            if (!notif) runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_RUTA));
+            synchronized (TrackService.PUNTOS) { TrackService.PUNTOS.clear(); }
+            TrackService.archivo(MainActivity.this).delete();
+            Intent i = new Intent(MainActivity.this, TrackService.class);
+            try {
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+                return true;
+            } catch (Exception e) {
+                aviso("No se pudo iniciar la grabación");
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean trackActivo() {
+            return TrackService.activo;
+        }
+
+        @JavascriptInterface
+        public String trackPuntos(int desde) {
+            TrackService.cargar(MainActivity.this);
+            JSONArray a = new JSONArray();
+            synchronized (TrackService.PUNTOS) {
+                for (int k = Math.max(0, desde); k < TrackService.PUNTOS.size(); k++) {
+                    double[] p = TrackService.PUNTOS.get(k);
+                    JSONArray f = new JSONArray();
+                    for (double v : p) { try { f.put(v); } catch (Exception ignored) { } }
+                    a.put(f);
+                }
+            }
+            return a.toString();
+        }
+
+        /** Para la grabación y devuelve todos los puntos. */
+        @JavascriptInterface
+        public String trackDetener() {
+            stopService(new Intent(MainActivity.this, TrackService.class));
+            TrackService.activo = false;
+            String todos = trackPuntos(0);
+            synchronized (TrackService.PUNTOS) { TrackService.PUNTOS.clear(); }
+            TrackService.archivo(MainActivity.this).delete();
+            return todos;
+        }
+
+        @JavascriptInterface
+        public void mantenerPantalla(boolean si) {
+            runOnUiThread(() -> {
+                if (si) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
         }
 
         @JavascriptInterface

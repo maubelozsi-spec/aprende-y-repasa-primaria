@@ -284,6 +284,28 @@ span.ok { background: var(--nota); color: var(--nota-b); }
 .campo-linea { display: flex; align-items: center; gap: 8px; }
 .campo-linea input { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--borde); background: var(--bg); color: var(--txt); }
 
+/* Mapa sin conexión */
+.mapa-barra { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 8px; }
+.mapa-barra select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--borde); background: var(--card); color: var(--txt); }
+.mapa-caja { position: relative; }
+.mapa-offline { height: 62vh; min-height: 320px; border-radius: 12px; border: 1px solid var(--borde); overflow: hidden; background: #e6e2d8; }
+.mapa-cruz { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 34px; color: #c0392b; pointer-events: none; z-index: 500; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.mapa-marcar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--aviso); border: 1px solid var(--aviso-b); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+.botonera { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.pin-mapa { background: none; border: 0; }
+.pin-mapa span { font-size: 24px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.leaflet-container .punto-yo { fill: #1f6fd1; fill-opacity: 1; stroke: #fff; stroke-width: 3; }
+.leaflet-container .circ-yo { fill: #1f6fd1; fill-opacity: .12; stroke: #1f6fd1; stroke-width: 1; }
+.leaflet-container path { stroke-linecap: round; stroke-linejoin: round; }
+.leaflet-container { font: inherit; font-size: .85rem; }
+.leaflet-popup-content { color: #1d2329; }
+.leaflet-popup-content .btn { font-size: .8rem; padding: 4px 8px; margin-top: 6px; }
+.mapa-offline img { max-width: none; }
+.rec { color: #c0392b; font-weight: 800; }
+.insignia-ruta { position: fixed; right: 10px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 900; background: #c0392b; color: #fff; text-decoration: none; font-weight: 700; font-size: .85rem; border-radius: 999px; padding: 6px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.insignia-ruta[hidden] { display: none; }
+progress { width: 60%; vertical-align: middle; }
+
 /* Imprimir */
 .imprimir-todo article.art { margin-bottom: 18px; box-shadow: none; }
 .imprimir-todo h1.sec { page-break-before: always; border-bottom: 3px solid var(--c); }
@@ -306,7 +328,7 @@ svg .lbl.s { font-size: 10.5px; fill: #555; }
 svg .big { font: 700 22px system-ui, sans-serif; fill: #1d2329; }
 svg .lbl-n { font: 12px system-ui, sans-serif; fill: #e9eef5; }
 svg .lbl-n.s { font-size: 11px; }
-svg rect, svg path, svg circle, svg ellipse { stroke: #3a3f44; stroke-width: 1.4; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+:where(figure.fig) svg rect, :where(figure.fig) svg path, :where(figure.fig) svg circle, :where(figure.fig) svg ellipse { stroke: #3a3f44; stroke-width: 1.4; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 svg .f-azul { fill: #8ec5ea; } svg .f-naranja { fill: #f6c08f; } svg .f-celeste { fill: #cfe8f5; } svg .f-verde { fill: #a8d8a0; }
 svg .f-vidrio { fill: #e8f4fa; } svg .f-tela { fill: #f2efe6; } svg .f-carbon { fill: #444; } svg .f-arena { fill: #ecd9a6; }
 svg .f-arenag { fill: #d9be7c; } svg .f-grava { fill: #b0a79a; } svg .f-tierra { fill: #b9926a; } svg .f-piedra { fill: #9aa0a6; }
