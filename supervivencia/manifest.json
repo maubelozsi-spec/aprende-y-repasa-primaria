@@ -1,0 +1,17 @@
+{
+  "name": "Supervivencia · Banco de memoria",
+  "short_name": "Supervivencia",
+  "description": "Guía de supervivencia sin conexión para apagones, crisis y emergencias.",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f2a33",
+  "theme_color": "#1f2a33",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icono.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
