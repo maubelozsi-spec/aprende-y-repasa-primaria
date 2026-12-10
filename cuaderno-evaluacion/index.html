@@ -7,12 +7,19 @@
 <title>Cuaderno de evaluación</title>
 <meta name="description" content="Registro de notas, dificultades por contenido y criterio, y anotaciones de cada prueba del alumnado, por número de lista. Cada docente tiene su propio cuaderno.">
 <meta name="theme-color" content="#1f3a68">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cuaderno">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!-- ?v=: subir el número en cada publicación para que el navegador no
      mezcle esta página con una versión anterior de los archivos en caché. -->
-<link rel="stylesheet" href="cuaderno.css?v=20261208">
+<link rel="stylesheet" href="cuaderno.css?v=20261210">
 </head>
 <body>
 
@@ -33,6 +40,7 @@
     <div class="acceso-enlaces">
       <button type="button" class="btn-enlace" id="ir-registro">Crear una cuenta nueva</button>
       <button type="button" class="btn-enlace" id="olvido">He olvidado la contraseña</button>
+      <button type="button" class="btn-enlace btn-instalar" hidden>📲 Instalar la aplicación</button>
     </div>
   </form>
 
@@ -77,6 +85,7 @@
       <span id="aviso-copia"></span>
       <span id="estado-guardado" class="estado-guardado" role="status" aria-live="polite">Guardado</span>
       <span id="usuario" class="usuario"></span>
+      <button type="button" class="btn btn-fantasma btn-instalar" hidden title="Instalar el cuaderno como aplicación">📲 Instalar</button>
       <button type="button" id="btn-salir" class="btn btn-fantasma">Salir</button>
     </div>
   </header>
@@ -87,9 +96,38 @@
 </div>
 
 <script src="../js/firebase-config.js"></script>
-<script src="js/pruebas.js?v=20261208"></script>
-<script src="js/practica.js?v=20261208"></script>
-<script src="js/plastica-datos.js?v=20261208"></script>
-<script type="module" src="js/cuaderno.js?v=20261208"></script>
+<script src="js/pruebas.js?v=20261210"></script>
+<script src="js/practica.js?v=20261210"></script>
+<script src="js/plastica-datos.js?v=20261210"></script>
+<script type="module" src="js/cuaderno.js?v=20261210"></script>
+<script>
+// Aplicación instalable: service worker propio (ámbito: esta carpeta)
+// y botón «Instalar» (Chrome/Edge/Android) o instrucciones (iPhone/iPad).
+(function () {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
+  }
+  var botones = document.querySelectorAll(".btn-instalar");
+  var instalada = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var aviso = null;
+  function mostrar(v) { botones.forEach(function (b) { b.hidden = !v; }); }
+  if (instalada) return;
+  if (ios) mostrar(true);
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); aviso = e; mostrar(true); });
+  window.addEventListener("appinstalled", function () { aviso = null; mostrar(false); });
+  botones.forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (aviso) {
+        aviso.prompt();
+        aviso.userChoice.finally(function () { aviso = null; mostrar(false); });
+      } else if (ios) {
+        alert("Para instalar el cuaderno en el iPhone o iPad:\n\n1. Ábrelo en Safari.\n2. Pulsa el botón Compartir (cuadrado con flecha).\n3. Elige «Añadir a pantalla de inicio».");
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>
