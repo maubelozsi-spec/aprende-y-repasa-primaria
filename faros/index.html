@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/acceso.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Los Faros Apagados · Aprende y Repasa</title>
+<meta name="description" content="Aventura de valores de Atención Educativa: cada cuadrilla enciende un faro tomando decisiones y justificándolas.">
+<meta name="theme-color" content="#0b5563">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/faros.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗼</text></svg>">
+</head>
+<body>
+<header class="far">
+  <b>Los Faros Apagados</b>
+  <span class="chip" id="hTeam">Sin cuadrilla</span>
+  <span class="chip">Luz <span class="luz" id="hLuz">0</span></span>
+  <a href="../index.html">Volver a Aprende y Repasa</a>
+</header>
+<div class="wrap">
+  <div class="juego sinchat" id="juegoWrap">
+    <main id="juego"><p>Cargando la aventura…</p></main>
+    <aside class="card chat oculto" id="chat" aria-label="Chat de consejos entre cuadrillas">
+      <h3>Consejos entre cuadrillas</h3>
+      <p class="small" id="chatModo"></p>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div id="chatCerrado" class="small oculto">El chat está en pausa.</div>
+      <form id="chatForm">
+        <div class="rapidos" id="rapidos"></div>
+        <label for="chatTxt" class="small">Tu consejo (máximo 280 letras)</label>
+        <textarea id="chatTxt" maxlength="280" style="min-height:70px"></textarea>
+        <button type="submit" class="main" style="margin-top:8px;width:100%">Enviar consejo</button>
+      </form>
+    </aside>
+  </div>
+</div>
+<script src="../js/firebase-config.js"></script>
+<script type="module" src="../js/auth.js"></script>
+<script type="module" src="js/alumno.js"></script>
+</body>
+</html>

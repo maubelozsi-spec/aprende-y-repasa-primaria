@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/acceso.js" data-solo-docente></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel docente · Los Faros Apagados</title>
+<meta name="theme-color" content="#0b5563">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/faros.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗼</text></svg>">
+</head>
+<body>
+<header class="far">
+  <b>Los Faros Apagados · panel docente</b>
+  <span class="chip" id="quien"></span>
+  <a href="../docente/dashboard.html">Volver al Panel docente</a>
+</header>
+<div class="wrap">
+  <div id="sinSesion" class="card oculto">
+    <h2>Entra con tu cuenta de profesorado</h2>
+    <p>Este panel usa la misma cuenta que el resto de Aprende y Repasa.</p>
+    <p><a class="main" href="../docente/login.html">Ir al acceso del profesorado</a></p>
+  </div>
+  <div id="panel" class="panel oculto">
+    <aside>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Aventuras</h3><button type="button" class="main" id="btnNueva">Nueva</button></div>
+      <ul class="lista" id="lista"></ul>
+      <p class="small" style="margin-top:14px">Cada aventura se abre para una clase y unas cuadrillas. El alumnado la ve en la tarjeta «Los Faros Apagados» del inicio.</p>
+    </aside>
+    <main id="zona"><div class="card"><h2>Elige una aventura o abre una nueva</h2><p>Desde aquí repartes las cuadrillas, ves en directo lo que responde cada una, das la luz y moderas el chat.</p></div></main>
+  </div>
+</div>
+<script src="../js/firebase-config.js"></script>
+<script type="module" src="../js/auth.js"></script>
+<script type="module" src="js/docente.js"></script>
+</body>
+</html>
