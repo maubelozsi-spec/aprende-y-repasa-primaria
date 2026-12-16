@@ -2,7 +2,8 @@
 // Los Faros Apagados — panel docente.
 //
 // Se entra con la cuenta de docente de Aprende y Repasa (botón en el
-// Panel docente). Desde aquí se abre cada aventura para una clase, se
+// Panel docente). Desde aquí se abre cada aventura para una o varias
+// clases (el aula de ATEDU junta alumnado de dos grupos), se
 // reparten las cuadrillas, se ven los avances en directo, se puntúa la
 // luz y se modera el chat. El alumnado no tiene nada de esto en su
 // pantalla.
@@ -35,7 +36,12 @@ const st = {
 const cuadrilla = (id) => CUADRILLAS.find((c) => c.id === id) || { nombre: id, color: "#888" };
 const alumnoDe = (pid) => st.alumnos.find((a) => a.publicId === pid);
 const nombreDe = (pid) => { const a = alumnoDe(pid); return a ? (a.nickname || a.code) : "alumno/a"; };
-const claseDe = (id) => (st.clases.find((c) => c.id === id) || {}).name || "Sin clase";
+const nombreClase = (id) => (st.clases.find((c) => c.id === id) || {}).name || "Sin clase";
+// Clases de una partida: las nuevas guardan una lista (clases); las
+// primeras, una sola (clase).
+const clasesDe = (p) => (Array.isArray(p.clases) ? p.clases : (p.clase ? [p.clase] : []));
+const claseDe = (p) => { const c = clasesDe(p); return c.length ? c.map(nombreClase).join(" + ") : "Todas mis clases"; };
+const grupoDe = (ids) => ids.slice().sort().join("+");
 const totalLuz = (p) => Object.values(p.luz || {}).reduce((a, b) => a + (Number(b) || 0), 0);
 
 // ---------- arranque ----------
@@ -70,7 +76,7 @@ function pintarLista() {
   if (!st.partidas.length) { ul.innerHTML = '<li class="small" style="cursor:default">Todavía no has abierto ninguna aventura.</li>'; return; }
   ul.innerHTML = st.partidas.map((p) => `<li data-id="${esc(p.id)}" class="${st.partida && st.partida.id === p.id ? "activo" : ""}">
     <b>Faro ${Number(p.aventura) || "?"} · ${esc(FAROS[(Number(p.aventura) || 1) - 1])}</b><br>
-    <span class="small">${esc(claseDe(p.clase))} · ${p.estado === "abierta" ? "abierta" : "cerrada"} · ${totalLuz(p)} de luz</span></li>`).join("");
+    <span class="small">${esc(claseDe(p))} · ${p.estado === "abierta" ? "abierta" : "cerrada"} · ${totalLuz(p)} de luz</span></li>`).join("");
   ul.querySelectorAll("li[data-id]").forEach((li) => li.addEventListener("click", () => abrir(li.dataset.id)));
   if (st.partida) {
     const p = st.partidas.find((x) => x.id === st.partida.id);
@@ -88,7 +94,7 @@ function formNueva() {
   $("zona").innerHTML = `<div class="card"><h2>Abrir una aventura</h2>
     <div class="row" style="align-items:flex-end">
       <div style="flex:1 1 200px"><label for="nAv"><b>Aventura</b></label><select id="nAv">${avs.map((a) => `<option value="${a.n}">Faro ${a.n} · ${esc(a.faro)} (${esc(a.valor)})</option>`).join("")}</select></div>
-      <div style="flex:1 1 200px"><label for="nClase"><b>Clase</b></label><select id="nClase"><option value="">Todas mis clases</option>${st.clases.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("")}</select></div>
+      <fieldset style="flex:1 1 260px;border:0;padding:0;margin:0"><legend><b>Clases que juegan juntas</b></legend><div class="row" id="nClases">${st.clases.map((c, i) => `<label class="row" style="gap:6px"><input type="checkbox" value="${esc(c.id)}" style="width:auto" ${i < 2 ? "checked" : ""}> ${esc(c.name || c.id)}</label>`).join("") || '<span class="small">No tienes clases creadas.</span>'}</div></fieldset>
       <div style="flex:0 1 150px"><label for="nNum"><b>Cuadrillas</b></label><select id="nNum">${[2, 3, 4, 5, 6].map((n) => `<option ${n === 6 ? "selected" : ""}>${n}</option>`).join("")}</select></div>
       <button type="button" id="nAzar">Repartir al azar</button>
     </div>
@@ -96,13 +102,15 @@ function formNueva() {
     <div class="asig" id="nAsig"></div>
     <div class="row" style="margin-top:14px"><button type="button" class="main" id="nCrear">Abrir la aventura</button></div></div>`;
   const pintarAsig = () => {
-    const clase = $("nClase").value;
+    const elegidas = clasesElegidas();
     const n = Number($("nNum").value);
-    const lista = st.alumnos.filter((a) => (!clase || a.classId === clase) && a.active !== false);
-    $("nAsig").innerHTML = lista.length ? lista.map((a) => `<label>${esc(a.nickname || a.code)}<select data-pid="${esc(a.publicId)}"><option value="">Fuera</option>${CUADRILLAS.slice(0, n).map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join("")}</select></label>`).join("")
-      : '<p class="small">No hay alumnos en esta clase. Créalos en tu Panel docente.</p>';
+    const lista = st.alumnos.filter((a) => (!elegidas.length || elegidas.includes(a.classId)) && a.active !== false);
+    const varias = elegidas.length !== 1;
+    $("nAsig").innerHTML = lista.length ? lista.map((a) => `<label>${esc(a.nickname || a.code)}${varias ? ` <span class="small">(${esc(nombreClase(a.classId))})</span>` : ""}<select data-pid="${esc(a.publicId)}"><option value="">Fuera</option>${CUADRILLAS.slice(0, n).map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join("")}</select></label>`).join("")
+      : '<p class="small">No hay alumnos en estas clases. Créalos en tu Panel docente.</p>';
   };
-  $("nClase").addEventListener("change", pintarAsig);
+  const clasesElegidas = () => Array.from($("zona").querySelectorAll("#nClases input:checked")).map((i) => i.value);
+  $("nClases").addEventListener("change", pintarAsig);
   $("nNum").addEventListener("change", pintarAsig);
   $("nAzar").addEventListener("click", () => {
     const n = Number($("nNum").value);
@@ -114,11 +122,13 @@ function formNueva() {
     const miembros = {};
     $("nAsig").querySelectorAll("select").forEach((s) => { if (s.value && s.dataset.pid) miembros[s.dataset.pid] = s.value; });
     if (!Object.keys(miembros).length) { aviso("Pon al menos a un alumno en una cuadrilla."); return; }
-    const clase = $("nClase").value;
-    const acumuladoPrevio = st.partidas.filter((p) => (p.clase || "") === clase).reduce((a, p) => a + totalLuz(p), 0);
+    const clases = clasesElegidas();
+    // El Gran Faro se acumula por grupo: las partidas anteriores con las
+    // mismas clases.
+    const acumuladoPrevio = st.partidas.filter((p) => grupoDe(clasesDe(p)) === grupoDe(clases)).reduce((a, p) => a + totalLuz(p), 0);
     $("nCrear").disabled = true;
     try {
-      const id = await crearPartida(st.docente.uid, { aventura: Number($("nAv").value), clase, miembros, acumuladoPrevio });
+      const id = await crearPartida(st.docente.uid, { aventura: Number($("nAv").value), clases, miembros, acumuladoPrevio });
       aviso("Aventura abierta. El alumnado ya la ve en su tarjeta.");
       abrir(id);
     } catch (e) {
@@ -160,7 +170,7 @@ function pintar() {
   if (st.vista === "avances") cuerpo = vistaAvances(p, A);
   if (st.vista === "chat") cuerpo = vistaChat(p);
   if (st.vista === "ajustes") cuerpo = vistaAjustes(p);
-  $("zona").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Faro ${A.n} · ${esc(A.faro)}</h2><span class="small">${esc(claseDe(p.clase))} · ${p.estado === "abierta" ? "abierta" : "cerrada"}</span></div>
+  $("zona").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Faro ${A.n} · ${esc(A.faro)}</h2><span class="small">${esc(claseDe(p))} · ${p.estado === "abierta" ? "abierta" : "cerrada"}</span></div>
     <div class="row" style="justify-content:space-between;margin-top:10px"><b>Gran Faro de la clase</b><span>${clase} de ${META_GRAN_FARO}</span></div><div class="meter" style="margin-top:6px"><i style="width:${Math.min(100, clase / META_GRAN_FARO * 100)}%"></i></div></div>
     <div class="tabs">${tabs.map((t) => `<button type="button" data-vista="${t[0]}" aria-pressed="${st.vista === t[0]}">${t[1]}</button>`).join("")}</div>${cuerpo}`;
 }
@@ -194,11 +204,12 @@ function vistaChat(p) {
 
 function vistaAjustes(p) {
   const n = (p.cuadrillas || []).length;
-  const enClase = st.alumnos.filter((a) => (!p.clase || a.classId === p.clase) && a.publicId);
+  const cl = clasesDe(p);
+  const enClase = st.alumnos.filter((a) => a.publicId && ((!cl.length || cl.includes(a.classId)) || (p.miembros || {})[a.publicId]));
   return `<div class="card"><h3>Ranking</h3><label class="row"><input type="checkbox" id="ranking" style="width:auto" ${p.ranking ? "checked" : ""}> Enseñar al alumnado la clasificación entre cuadrillas</label>
     <p class="small">Oculto por defecto: el Gran Faro es una meta común y el ranking puede desenganchar al equipo que va último.</p></div>
     <div class="card"><h3>Cuadrillas</h3><p class="small">Si cambias a alguien de cuadrilla, en su ordenador se cierra la aventura y tiene que recargar.</p>
-    <div class="asig">${enClase.map((a) => `<label>${esc(a.nickname || a.code)}<select data-pid="${esc(a.publicId)}"><option value="">Fuera</option>${(p.cuadrillas || []).map((id) => `<option value="${id}" ${(p.miembros || {})[a.publicId] === id ? "selected" : ""}>${esc(cuadrilla(id).nombre)}</option>`).join("")}</select></label>`).join("")}</div>
+    <div class="asig">${enClase.map((a) => `<label>${esc(a.nickname || a.code)}${cl.length !== 1 ? ` <span class="small">(${esc(nombreClase(a.classId))})</span>` : ""}<select data-pid="${esc(a.publicId)}"><option value="">Fuera</option>${(p.cuadrillas || []).map((id) => `<option value="${id}" ${(p.miembros || {})[a.publicId] === id ? "selected" : ""}>${esc(cuadrilla(id).nombre)}</option>`).join("")}</select></label>`).join("")}</div>
     <div class="row" style="margin-top:12px"><button type="button" id="guardarMiembros">Guardar cuadrillas</button><span class="small">${n} cuadrillas en esta aventura</span></div></div>
     <div class="card"><h3>Diario de a bordo</h3><p class="small">Copia las respuestas de todas las cuadrillas para tu cuaderno o tu portafolio de ATEDU.</p><button type="button" id="copiarDiario">Copiar el diario de a bordo</button></div>
     <div class="card"><h3>Estado</h3><div class="row"><button type="button" id="estado">${p.estado === "abierta" ? "Cerrar la aventura" : "Volver a abrirla"}</button><button type="button" id="borrar">Borrar la aventura</button></div>
@@ -263,7 +274,7 @@ $("zona").addEventListener("change", async (e) => {
 
 function diario(p) {
   const A = AVENTURAS[p.aventura] || AVENTURAS[1];
-  const out = [`Diario de a bordo · ${A.faro} (${A.valor}) · ${claseDe(p.clase)}`];
+  const out = [`Diario de a bordo · ${A.faro} (${A.valor}) · ${claseDe(p)}`];
   (p.cuadrillas || []).forEach((id) => {
     const eq = st.equipos.find((x) => x.cuadrilla === id) || {};
     const miembros = Object.entries(p.miembros || {}).filter(([, v]) => v === id).map(([k]) => nombreDe(k)).join(", ");

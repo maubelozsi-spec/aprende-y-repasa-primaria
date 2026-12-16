@@ -2,7 +2,9 @@
 // Los Faros Apagados — acceso a Firestore.
 //
 // Colecciones (prefijo "far"):
-//   farPartidas  una aventura abierta por el docente para una clase:
+//   farPartidas  una aventura abierta por el docente para una o varias
+//                clases (clases: lista de ids; las primeras partidas
+//                guardaban una sola en "clase"):
 //                cuadrillas, quién está en cada una (miembros, por
 //                identificador público, nunca la clave), modo del chat,
 //                ranking visible o no y la luz de cada cuadrilla.
@@ -45,7 +47,7 @@ export async function crearPartida(teacherId, datos) {
   lote.set(ref, {
     teacherId,
     aventura: datos.aventura,
-    clase: datos.clase || "",
+    clases: datos.clases || [],
     estado: "abierta",
     chat: "revision",
     ranking: false,
