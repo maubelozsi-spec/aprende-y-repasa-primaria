@@ -56,8 +56,8 @@
   if (soloDocente) {
     titulo = "Solo para el profesorado";
     texto = vista
-      ? "Estás mirando la app como el alumnado, y las Herramientas de aula no forman parte de lo que ve. Vuelve al panel docente para usarlas."
-      : "Las Herramientas de aula solo se abren con la cuenta de docente.";
+      ? "Estás mirando la app como el alumnado, y esta página no forma parte de lo que ve. Vuelve al panel docente para usarla."
+      : "Esta página solo se abre con la cuenta de docente.";
     botones = '<a class="uno" href="' + raiz + 'docente/login.html">' + (vista ? "Volver al panel docente" : "Entrar como docente") + "</a>";
   }
 
