@@ -19,7 +19,7 @@ import {
 import {
   escucharProyecto, escucharFragmentos, escucharFichas, escucharNotas,
   publicarFragmento, editarFragmento, crearFicha, marcarNotaLeida,
-  pedirTurno, soltarTurno, actualizarProyecto,
+  pedirTurno, soltarTurno, actualizarProyecto, esIndividual,
 } from "./proyectos.js";
 import { revisarTexto, aplicarSugerencia, prepararTexto, prepararDiccionarioCompleto } from "./corrector.js";
 import { anadirPalabrasDelProyecto } from "./diccionario.js";
@@ -204,7 +204,7 @@ function pintarCabecera() {
     trozos.push('<div class="aviso-caja alerta"><strong>La escritura está cerrada ahora mismo.</strong> ' +
       "Tu profe la abrirá cuando toque.</div>");
   }
-  if (p.modoTurno === "cola" && p.estado === "abierto") {
+  if (p.modoTurno === "cola" && p.estado === "abierto" && !esIndividual(p)) {
     const mio = p.turnoDe === estado.sesion.publicId;
     if (mio) {
       trozos.push('<div class="aviso-caja exito"><strong>Es tu turno.</strong> ' +
@@ -219,7 +219,9 @@ function pintarCabecera() {
   }
   if (p.cerradorAutorizado === estado.sesion.publicId && p.estado === "abierto") {
     trozos.push('<div class="aviso-caja"><strong>Tu profe te ha dado permiso para dar por terminada esta novela.</strong> ' +
-      "Hazlo solo cuando la clase esté de acuerdo en que ya tiene final. " +
+      (esIndividual(p)
+        ? "Es tu novela: tú decides cuándo tiene final. "
+        : "Hazlo solo cuando la clase esté de acuerdo en que ya tiene final. ") +
       '<button class="btn btn-mini btn-exito" id="btn-terminar">Dar por terminada</button></div>');
   }
 
@@ -255,7 +257,10 @@ function pintarEditor() {
   el("editor").disabled = !puede;
   el("btn-publicar").disabled = !puede;
   el("editor").placeholder = puede
-    ? "Continúa la historia por donde la dejó el último. Puedes escribir hasta " + (p.maxLineas || 10) + " líneas."
+    ? (esIndividual(p)
+      ? "Escribe la siguiente parte de tu novela."
+      : "Continúa la historia por donde la dejó el último.") +
+      " Puedes escribir hasta " + (p.maxLineas || 10) + " líneas por parte."
     : "Ahora mismo no se puede escribir en esta novela.";
 }
 
@@ -470,7 +475,7 @@ async function publicar() {
     aviso("Te has pasado de " + max + " líneas. Recorta un poco y vuelve a intentarlo.", "error");
     return;
   }
-  if (estado.proyecto.modoTurno === "cola" && estado.proyecto.turnoDe !== estado.sesion.publicId && !estado.editando) {
+  if (estado.proyecto.modoTurno === "cola" && !esIndividual(estado.proyecto) && estado.proyecto.turnoDe !== estado.sesion.publicId && !estado.editando) {
     aviso("Esta novela va por turnos y ahora no es el tuyo. Pide el turno arriba.", "error");
     return;
   }
@@ -525,7 +530,7 @@ async function publicar() {
   // aviso suave: no acaparar
   const visibles = fragmentosVisibles();
   const ultimas = visibles.slice(-2);
-  if (!estado.editando && ultimas.length === 2 && ultimas.every((f) => f.autorId === estado.sesion.publicId)) {
+  if (!estado.editando && !esIndividual(estado.proyecto) && ultimas.length === 2 && ultimas.every((f) => f.autorId === estado.sesion.publicId)) {
     const sigo = await confirmar(
       "Las dos últimas partes también las has escrito tú. ¿Seguro que no le toca a otro compañero?",
       "Publicar igualmente");

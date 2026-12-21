@@ -39,12 +39,15 @@ function portada(doc, proyecto, datos, subtitulo) {
   doc.saltoDePagina();
 }
 
-function creditos(doc, autores) {
+function creditos(doc, autores, individual) {
   doc.saltoDePagina();
-  doc.parrafo("Quiénes la han escrito", { fuente: "titular", tamano: 15 });
+  doc.parrafo(individual ? "Quién la ha escrito" : "Quiénes la han escrito", { fuente: "titular", tamano: 15 });
   doc.salto(6);
-  doc.parrafo("Esta novela la ha escrito entre todos el grupo, por turnos, sin saber " +
-    "de antemano cómo iba a acabar. Cada uno escribió su parte y la fue enlazando con la anterior.",
+  doc.parrafo(individual
+    ? "Esta novela la ha escrito una sola persona, parte a parte, enlazando cada " +
+      "nueva parte con la anterior y presentando a sus personajes por el camino."
+    : "Esta novela la ha escrito entre todos el grupo, por turnos, sin saber " +
+      "de antemano cómo iba a acabar. Cada uno escribió su parte y la fue enlazando con la anterior.",
     { fuente: "normal", tamano: 11 });
   doc.salto(6);
   doc.parrafo(autores.join(" · "), { fuente: "negrita", tamano: 11 });
@@ -83,7 +86,9 @@ export function descargarNovela(proyecto, fragmentos, fichas, alumnos) {
     autores: new Set(publicados.map((f) => f.autorId)).size,
     fragmentos: publicados.length,
     palabras: publicados.reduce((s, f) => s + (f.palabras || 0), 0),
-  }, "Una novela escrita entre toda la clase");
+  }, proyecto.tipo === "individual"
+    ? (autores.length ? "Una novela de " + autores[0] : "Una novela")
+    : "Una novela escrita entre toda la clase");
 
   doc.parrafo(proyecto.titulo, { fuente: "titular", tamano: 16, centrado: true });
   doc.salto(16);
@@ -93,7 +98,7 @@ export function descargarNovela(proyecto, fragmentos, fichas, alumnos) {
   }
 
   anexoFichas(doc, fichas);
-  creditos(doc, autores);
+  creditos(doc, autores, proyecto.tipo === "individual");
   descargar(doc.aBlob(), nombreArchivo(proyecto, "novela"));
 }
 

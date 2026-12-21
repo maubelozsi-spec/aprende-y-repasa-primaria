@@ -37,6 +37,11 @@ const NOTAS = "novNotas";
 
 export const MAX_LINEAS = 10;
 
+// Las novelas creadas antes de existir el campo "tipo" son colectivas.
+export function esIndividual(p) {
+  return !!p && p.tipo === "individual";
+}
+
 // ---------- proyectos ----------
 
 export async function crearProyecto(datos) {
@@ -44,6 +49,9 @@ export async function crearProyecto(datos) {
     teacherId: datos.teacherId,
     classId: datos.classId || null,
     titulo: datos.titulo,
+    // colectiva: escribe un grupo por turnos · individual: un solo alumno
+    // escribe su propia novela, parte a parte.
+    tipo: datos.tipo === "individual" ? "individual" : "colectiva",
     semilla: datos.semilla || { genero: "", epoca: "", tono: "", personajes: "" },
     participantes: datos.participantes || [],
     estado: "abierto",              // abierto | pausado | cerrado
@@ -58,7 +66,7 @@ export async function crearProyecto(datos) {
     numPalabras: 0,
     resumenManual: "",
     turnoDe: null,
-    cerradorAutorizado: null,
+    cerradorAutorizado: datos.cerradorAutorizado || null,
     creadoEn: serverTimestamp(),
     actualizadoEn: serverTimestamp(),
   });

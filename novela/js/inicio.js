@@ -56,6 +56,7 @@ async function pintar() {
     const est = ESTADOS[p.estado] || ESTADOS.abierto;
     return `<li data-id="${p.id}">
       <span class="nombre-proyecto">${escapaHtml(p.titulo)}</span>
+      ${p.tipo === "individual" ? '<span class="etiqueta azul">Solo tuya</span>' : ""}
       <span class="etiqueta ${est.clase}">${est.etiqueta}</span>
       <span class="pequeno texto-suave">${p.numFragmentos || 0} partes · ${p.numPalabras || 0} palabras</span>
     </li>`;
