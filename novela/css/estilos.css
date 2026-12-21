@@ -135,6 +135,8 @@ a { color: var(--acento); }
 
 .campo { margin-bottom: 12px; }
 .campo label { display: block; font-size: 0.85rem; color: var(--tinta-suave); margin-bottom: 4px; font-weight: 700; }
+.campo-tipo { margin-bottom: 14px; }
+.etiqueta-campo { display: block; font-size: 0.85rem; color: var(--tinta-suave); font-weight: 700; }
 .campo input, .campo select, .campo textarea {
   width: 100%; padding: 10px 12px; font-size: 1rem; font-family: inherit;
   border-radius: var(--radio-sm); border: 1px solid var(--borde-fuerte);
@@ -325,6 +327,7 @@ a { color: var(--acento); }
 .etiqueta.ambar { background: var(--ambar-suave); color: var(--ambar); }
 .etiqueta.roja { background: var(--rojo-suave); color: var(--rojo); }
 .etiqueta.morada { background: var(--acento-suave); color: var(--acento); }
+.etiqueta.azul { background: var(--azul-suave); color: var(--azul); }
 
 /* ---------- tablas del panel docente ---------- */
 

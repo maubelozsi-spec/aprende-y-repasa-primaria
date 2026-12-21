@@ -19,7 +19,7 @@ import {
   escucharFichas, escucharNotas, actualizarProyecto, borrarProyecto,
   cambiarEstadoFragmento, borrarFragmento, crearNota, actualizarFicha,
   borrarFicha, alumnosDelDocente, clasesDelDocente,
-  asegurarIdsPublicos, migrarClavesDeNovelas, campoNombresAutores,
+  asegurarIdsPublicos, migrarClavesDeNovelas, campoNombresAutores, esIndividual,
 } from "./proyectos.js";
 import { indiceDeFaltas, prepararTexto } from "./corrector.js";
 import { TIPOS, ESTADOS_NARRATIVOS } from "./fichas.js";
@@ -131,16 +131,37 @@ function pintarListaProyectos() {
     <li data-id="${p.id}" class="${estado.proyecto && estado.proyecto.id === p.id ? "activo" : ""}">
       <span class="nombre-proyecto">${escapaHtml(p.titulo)}</span>
       <span class="etiqueta ${p.estado === "cerrado" ? "morada" : p.estado === "pausado" ? "ambar" : "verde"}">${p.estado}</span>
-      <span class="pequeno texto-suave">${numero(p.numFragmentos)} partes · ${(p.participantes || []).length} alumnos</span>
+      <span class="pequeno texto-suave">${numero(p.numFragmentos)} partes · ${esIndividual(p)
+        ? "individual: " + escapaHtml(apodoDe((p.participantes || [])[0]))
+        : (p.participantes || []).length + " alumnos"}</span>
     </li>`).join("");
   cont.querySelectorAll("li[data-id]").forEach((li) =>
     li.addEventListener("click", () => abrirProyecto(li.dataset.id)));
+}
+
+// Apodo (o clave) de un alumno a partir de su identificador público.
+function apodoDe(publicId) {
+  const a = estado.alumnos.find((x) => x.publicId && x.publicId === publicId);
+  return a ? (a.nickname || a.code) : "sin alumno";
+}
+
+function opcionesDeAlumnos(classId) {
+  const lista = estado.alumnos.filter((a) => a.publicId && (!classId || a.classId === classId));
+  return '<option value="">Elige al alumno o alumna</option>' + lista.map((a) =>
+    `<option value="${escapaHtml(a.publicId)}">${escapaHtml(a.nickname || a.code)} (${escapaHtml(a.code)})</option>`).join("");
 }
 
 async function nuevaNovela() {
   const datos = await modal((caja, cerrar) => {
     caja.innerHTML = `
       <h2>Nueva novela</h2>
+      <div class="campo-tipo">
+        <span class="etiqueta-campo">¿Quién la escribe?</span>
+        <label class="interruptor"><input type="radio" name="n-tipo" value="colectiva" checked>
+          <span>Novela colectiva<small>Todo el grupo escribe la misma novela, por partes.</small></span></label>
+        <label class="interruptor"><input type="radio" name="n-tipo" value="individual">
+          <span>Novela individual<small>Un solo alumno o alumna escribe su propia novela, parte a parte, con las mismas ayudas.</small></span></label>
+      </div>
       <div class="campo">
         <label for="n-titulo">Título</label>
         <input type="text" id="n-titulo" placeholder="El misterio del faro apagado">
@@ -152,6 +173,11 @@ async function nuevaNovela() {
           <option value="">Todos mis alumnos</option>
           ${estado.clases.map((c) => `<option value="${c.id}">${escapaHtml(c.name || c.id)}</option>`).join("")}
         </select>
+      </div>
+      <div class="campo oculto" id="n-campo-alumno">
+        <label for="n-alumno">Alumno o alumna</label>
+        <select id="n-alumno">${opcionesDeAlumnos("")}</select>
+        <p class="pista">Solo esta persona podrá escribir en la novela, y también podrá darla por terminada (lo puedes cambiar en Ajustes).</p>
       </div>
       <div class="campo">
         <label for="n-semilla">Género, época y tono (recomendable)</label>
@@ -165,11 +191,25 @@ async function nuevaNovela() {
         <button class="btn btn-secundario" id="n-cancelar">Cancelar</button>
         <button class="btn btn-principal" id="n-crear">Crear novela</button>
       </div>`;
+    const tipoElegido = () => caja.querySelector('input[name="n-tipo"]:checked').value;
+    const selAlumno = caja.querySelector("#n-alumno");
+    caja.querySelectorAll('input[name="n-tipo"]').forEach((r) => r.addEventListener("change", () => {
+      caja.querySelector("#n-campo-alumno").classList.toggle("oculto", tipoElegido() !== "individual");
+    }));
+    selAlumno.addEventListener("change", () => { caja.querySelector("#n-error").textContent = ""; });
+    caja.querySelector("#n-clase").addEventListener("change", (ev) => {
+      selAlumno.innerHTML = opcionesDeAlumnos(ev.target.value);
+    });
     caja.querySelector("#n-cancelar").addEventListener("click", () => cerrar(null));
     caja.querySelector("#n-crear").addEventListener("click", () => {
       const titulo = caja.querySelector("#n-titulo").value.trim();
-      if (!titulo) { caja.querySelector("#n-error").textContent = "Ponle un título."; return; }
+      const error = caja.querySelector("#n-error");
+      if (!titulo) { error.textContent = "Ponle un título."; return; }
+      const tipo = tipoElegido();
+      if (tipo === "individual" && !selAlumno.value) { error.textContent = "Elige quién va a escribir la novela."; return; }
       cerrar({
+        tipo: tipo,
+        alumno: tipo === "individual" ? selAlumno.value : null,
         titulo: titulo,
         classId: caja.querySelector("#n-clase").value || null,
         semilla: { genero: caja.querySelector("#n-semilla").value.trim(), epoca: "", tono: "", personajes: "" },
@@ -179,19 +219,27 @@ async function nuevaNovela() {
   }, { cerrarFuera: false });
 
   if (!datos) return;
-  const participantes = estado.alumnos
-    .filter((a) => !datos.classId || a.classId === datos.classId)
-    .map((a) => a.publicId)
-    .filter(Boolean);
+  const individual = datos.tipo === "individual";
+  const participantes = individual
+    ? [datos.alumno]
+    : estado.alumnos
+      .filter((a) => !datos.classId || a.classId === datos.classId)
+      .map((a) => a.publicId)
+      .filter(Boolean);
   const id = await crearProyecto({
     teacherId: estado.docente.uid,
     classId: datos.classId,
+    tipo: datos.tipo,
     titulo: datos.titulo,
     semilla: datos.semilla,
     moderacionPrevia: datos.moderacionPrevia,
     participantes: participantes,
+    // En la individual, el autor decide cuándo su novela tiene final.
+    cerradorAutorizado: individual ? datos.alumno : null,
   });
-  aviso("Novela creada. Ya pueden escribir " + participantes.length + " alumnos.", "exito");
+  aviso(individual
+    ? "Novela individual creada. Ya puede escribir " + apodoDe(datos.alumno) + "."
+    : "Novela creada. Ya pueden escribir " + participantes.length + " alumnos.", "exito");
   abrirProyecto(id);
 }
 
@@ -385,9 +433,15 @@ function pintarAutorizar() {
     cont.innerHTML = '<p class="texto-suave">No tienes alumnos dados de alta. Créalos en el panel general del profesorado.</p>';
     return;
   }
+  const individual = esIndividual(estado.proyecto);
+  el("ayuda-autorizar").textContent = individual
+    ? "Es una novela individual: solo puede escribir una persona. Si eliges a otra, la anterior deja de tener acceso."
+    : "Marca a quien quieras autorizar. Un mismo alumno puede estar en varias novelas a la vez.";
+  el("btn-todos").classList.toggle("oculto", individual);
+  el("btn-ninguno").classList.toggle("oculto", individual);
   cont.innerHTML = alumnos.filter((a) => a.publicId).map((a) => `
     <label class="interruptor">
-      <input type="checkbox" value="${escapaHtml(a.publicId)}" ${autorizados.has(a.publicId) ? "checked" : ""}>
+      <input type="${individual ? "radio" : "checkbox"}" name="autorizar" value="${escapaHtml(a.publicId)}" ${autorizados.has(a.publicId) ? "checked" : ""}>
       <span>${escapaHtml(a.nickname || a.code)} <span class="codigo-alumno">${escapaHtml(a.code)}</span></span>
     </label>`).join("");
 }
@@ -398,11 +452,20 @@ function marcarTodos(valor) {
 
 async function guardarAutorizados() {
   const ids = Array.from(el("lista-autorizar").querySelectorAll("input:checked")).map((i) => i.value);
-  await actualizarProyecto(estado.proyecto.id, {
+  const p = estado.proyecto;
+  const cambios = {
     participantes: ids,
-    nombresAutores: campoNombresAutores(!!estado.proyecto.autoriaVisible, ids, estado.alumnos),
-  });
-  aviso("Guardado: " + ids.length + " alumnos pueden escribir.", "exito");
+    nombresAutores: campoNombresAutores(!!p.autoriaVisible, ids, estado.alumnos),
+  };
+  if (esIndividual(p)) {
+    if (!ids.length) { aviso("Elige quién escribe esta novela.", "error"); return; }
+    // Si cambia el autor, el permiso de terminarla pasa al nuevo.
+    if (p.cerradorAutorizado && p.cerradorAutorizado !== ids[0]) cambios.cerradorAutorizado = ids[0];
+  }
+  await actualizarProyecto(p.id, cambios);
+  aviso(esIndividual(p)
+    ? "Guardado: la novela es de " + apodoDe(ids[0]) + "."
+    : "Guardado: " + ids.length + " alumnos pueden escribir.", "exito");
 }
 
 function pintarParticipacion() {
@@ -485,6 +548,10 @@ function pintarAjustes() {
   el("aj-moderacion").checked = !!p.moderacionPrevia;
   el("aj-autoria").checked = !!p.autoriaVisible;
   el("aj-lineas").value = p.maxLineas || 10;
+  // En una novela de un solo autor no hay turnos que repartir ni autoría
+  // que ocultar.
+  el("aj-cola").closest("label").classList.toggle("oculto", esIndividual(p));
+  el("aj-autoria").closest("label").classList.toggle("oculto", esIndividual(p));
   el("btn-cerrar-novela").textContent = p.estado === "cerrado"
     ? "Volver a abrir la novela" : "Dar por terminada la novela";
 
@@ -502,7 +569,7 @@ async function guardarAjustes() {
     resumenManual: el("aj-resumen").value.trim(),
     semilla: Object.assign({}, estado.proyecto.semilla, { genero: el("aj-genero").value.trim() }),
     escrituraAbierta: el("aj-escritura").checked,
-    modoTurno: el("aj-cola").checked ? "cola" : "libre",
+    modoTurno: el("aj-cola").checked && !esIndividual(estado.proyecto) ? "cola" : "libre",
     moderacionPrevia: el("aj-moderacion").checked,
     autoriaVisible: el("aj-autoria").checked,
     // Con la autoría oculta, los apodos no se guardan en ningún sitio que
