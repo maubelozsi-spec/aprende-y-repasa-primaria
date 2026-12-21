@@ -431,15 +431,34 @@ service cloud.firestore {
               || esAutor(request.resource.data.turnoDe));
     }
 
-    // LECTURA: solo el docente dueño y el alumnado de ese docente. Las
-    // consultas tienen que filtrar por teacherId para que la regla se
-    // pueda comprobar.
-    function puedeLeerNovela() {
-      return isOwnerTeacher(resource.data.teacherId) || esAlumnoDe(resource.data.teacherId);
-    }
-
     function proyectoNovela(proyectoId) {
       return get(/databases/$(database)/documents/novProyectos/$(proyectoId)).data;
+    }
+
+    // ¿Está esta sesión (el dispositivo activo de un alumno) entre los
+    // participantes de la novela? El alumnado solo ve las novelas en las
+    // que su docente le ha dado permiso, no las demás de la clase (p. ej.,
+    // la novela individual de un compañero).
+    function participaEnNovela(proyecto) {
+      return esAlumnoDe(proyecto.teacherId)
+        && proyecto.get("participantes", []).hasAny([
+             get(/databases/$(database)/documents/students/$(sesionAlumno().code)).data.get("publicId", "-")]);
+    }
+
+    // LECTURA de la novela: el docente dueño y los alumnos participantes.
+    // Las consultas del alumnado tienen que filtrar por teacherId y por
+    // participantes (array-contains con su identificador público).
+    function puedeLeerProyecto() {
+      return isOwnerTeacher(resource.data.teacherId) || participaEnNovela(resource.data);
+    }
+
+    // LECTURA de partes, fichas y mensajes: el docente dueño y los
+    // participantes de la novela a la que pertenecen. Las consultas tienen
+    // que filtrar por teacherId y proyectoId.
+    function puedeLeerDeNovela() {
+      return isOwnerTeacher(resource.data.teacherId)
+        || (resource.data.proyectoId is string
+            && participaEnNovela(proyectoNovela(resource.data.proyectoId)));
     }
 
     // Lo nuevo que escribe un alumno: en nombre propio, en un proyecto de
@@ -458,11 +477,11 @@ service cloud.firestore {
     }
 
     match /novProyectos/{proyectoId} {
-      allow read: if puedeLeerNovela();
+      allow read: if puedeLeerProyecto();
       allow create: if esDocente() && request.resource.data.teacherId == request.auth.uid;
       allow update: if isOwnerTeacher(resource.data.teacherId)
                     // publicar (contadores y turno) lo hace el alumnado
-                    || (esAlumnoDe(resource.data.teacherId) && soloContadoresDeNovela())
+                    || (participaEnNovela(resource.data) && soloContadoresDeNovela())
                     // y dar por terminada la novela, SOLO el alumno al que
                     // el docente ha autorizado expresamente para ello
                     || (esAutor(request.resource.data.get("cerradaPor", null))
@@ -473,7 +492,7 @@ service cloud.firestore {
     }
 
     match /novFragmentos/{fragmentoId} {
-      allow read: if puedeLeerNovela();
+      allow read: if puedeLeerDeNovela();
       allow create: if escritoPorAlumno()
                     && request.resource.data.texto is string
                     && request.resource.data.texto.size() < 4000;
@@ -488,7 +507,7 @@ service cloud.firestore {
     }
 
     match /novFichas/{fichaId} {
-      allow read: if puedeLeerNovela();
+      allow read: if puedeLeerDeNovela();
       allow create: if escritoPorAlumno() || isOwnerTeacher(request.resource.data.teacherId);
       allow update: if isOwnerTeacher(resource.data.teacherId)
                     || (esAutor(resource.data.get("autorId", null))
@@ -498,7 +517,7 @@ service cloud.firestore {
     }
 
     match /novNotas/{notaId} {
-      allow read: if puedeLeerNovela();
+      allow read: if puedeLeerDeNovela();
       // Las indicaciones solo las escribe el docente; el alumno
       // destinatario únicamente puede marcarlas como leídas.
       allow create: if isOwnerTeacher(request.resource.data.teacherId);

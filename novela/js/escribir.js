@@ -78,6 +78,12 @@ async function arrancar() {
     el("titulo-novela").textContent = p.titulo;
     pintarCabecera();
     pintarEditor();
+  }, () => {
+    // Las reglas solo dejan leer las novelas en las que el alumno participa.
+    el("todo").classList.add("oculto");
+    el("cargando").classList.remove("oculto");
+    el("cargando").innerHTML = 'No tienes permiso para entrar en esta novela. ' +
+      '<a href="index.html">Vuelve a tus novelas</a>.';
   });
 
   escucharFragmentos(estado.proyectoId, estado.sesion.teacherId, (lista) => {

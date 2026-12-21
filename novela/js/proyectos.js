@@ -95,11 +95,13 @@ export async function proyectosDelAlumno(publicId, teacherId) {
   return lista;
 }
 
-export function escucharProyecto(id, cb) {
+// alError: se llama si las reglas no dejan leerla (el alumno no participa
+// en esta novela o el docente acaba de quitarle el permiso).
+export function escucharProyecto(id, cb, alError) {
   return onSnapshot(doc(db, PROYECTOS, id), (snap) => {
     if (snap.exists()) cb(Object.assign({ id: snap.id }, snap.data()));
     else cb(null);
-  });
+  }, (e) => { if (alError) alError(e); });
 }
 
 export async function actualizarProyecto(id, cambios) {
