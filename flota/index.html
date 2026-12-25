@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/acceso.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Hundir la flota en el plano de coordenadas: dispara escribiendo pares (x, y) y localiza en tu plano los disparos de la máquina. Primer cuadrante (5.º) o los cuatro cuadrantes (6.º).">
+<title>Hundir la flota · Aprende y Repasa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/flota.css">
+</head>
+<body>
+
+<header class="barra">
+  <a class="volver" href="../juegos/index.html">← Juegos</a>
+  <span class="barra-titulo">Hundir la flota ⚓</span>
+  <button type="button" class="enlace" id="btn-ayuda">Cómo se juega</button>
+</header>
+
+<!-- ============ Inicio ============ -->
+<main id="pantalla-inicio" class="pantalla">
+  <section class="tarjeta portada">
+    <h1>Hundir la flota en el plano</h1>
+    <p class="entrada">Los barcos están en los <strong>puntos</strong> del plano de coordenadas. Para disparar escribe el par <strong>(x, y)</strong>: primero cuánto te mueves en horizontal y después en vertical. Cuando dispare la máquina, tendrás que encontrar tú ese punto en tu plano.</p>
+  </section>
+
+  <form id="form-opciones" class="tarjeta opciones" novalidate>
+    <fieldset>
+      <legend>Plano</legend>
+      <label class="opcion"><input type="radio" name="plano" value="1" checked>
+        <span><strong>Primer cuadrante</strong><small>x e y de 0 a 8. Lo de 5.º.</small></span></label>
+      <label class="opcion"><input type="radio" name="plano" value="4">
+        <span><strong>Los cuatro cuadrantes</strong><small>x e y de −4 a 4, con números negativos. Lo de 6.º.</small></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>La máquina</legend>
+      <label class="opcion corta"><input type="radio" name="dificultad" value="facil" checked><span>Fácil</span></label>
+      <label class="opcion corta"><input type="radio" name="dificultad" value="normal"><span>Normal <small>dispara con más cabeza</small></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>Ayudas</legend>
+      <label class="opcion"><input type="checkbox" name="marcar" checked>
+        <span><strong>Marco yo los disparos de la máquina</strong><small>La máquina dice el par (x, y) y tú tocas ese punto en tu plano. Recomendado: así practicas leer y localizar.</small></span></label>
+      <label class="opcion"><input type="checkbox" name="tocar">
+        <span><strong>Puedo apuntar tocando el plano</strong><small>Al tocar un punto se rellenan sus coordenadas. Útil para empezar, pero se practica menos.</small></span></label>
+    </fieldset>
+    <button type="submit" class="boton principal grande">¡Zarpar!</button>
+    <p class="records" id="records"></p>
+  </form>
+</main>
+
+<!-- ============ Juego ============ -->
+<main id="pantalla-juego" class="pantalla" hidden>
+  <div class="estado" id="estado" aria-live="polite" role="status"></div>
+
+  <div class="juego">
+    <section class="tarjeta col-plano">
+      <h2>Plano de la máquina <small id="flota-maquina"></small></h2>
+      <svg class="plano" id="plano-maquina" role="img" aria-label="Plano de la máquina con tus disparos"></svg>
+      <form class="disparo" id="form-disparo" novalidate>
+        <span class="par" aria-hidden="true">(</span>
+        <label class="visualmente-oculto" for="campo-x">Coordenada x</label>
+        <input id="campo-x" type="number" inputmode="numeric" step="1" placeholder="x" autocomplete="off">
+        <span class="par" aria-hidden="true">,</span>
+        <label class="visualmente-oculto" for="campo-y">Coordenada y</label>
+        <input id="campo-y" type="number" inputmode="numeric" step="1" placeholder="y" autocomplete="off">
+        <span class="par" aria-hidden="true">)</span>
+        <button type="submit" class="boton principal" id="btn-fuego">¡Fuego!</button>
+      </form>
+      <p class="nota" id="nota-disparo">Escribe primero la x (horizontal) y después la y (vertical).</p>
+    </section>
+
+    <section class="tarjeta col-plano">
+      <h2>Tu plano <small id="flota-mia"></small></h2>
+      <p class="pide" id="pide-punto" aria-hidden="true" hidden></p>
+      <svg class="plano" id="plano-mio" role="img" aria-label="Tu plano con tus barcos"></svg>
+      <ol class="diario" id="diario" aria-label="Últimos disparos"></ol>
+    </section>
+  </div>
+  <button type="button" class="enlace salir" id="btn-salir">Terminar la partida</button>
+</main>
+
+<!-- ============ Fin ============ -->
+<div class="velo" id="velo-fin" hidden>
+  <div class="tarjeta velo-caja" role="dialog" aria-modal="true" aria-labelledby="fin-titulo">
+    <p class="velo-emoji" id="fin-emoji">🏆</p>
+    <h2 id="fin-titulo"></h2>
+    <p id="fin-texto"></p>
+    <div class="fila-botones">
+      <button type="button" class="boton principal" id="btn-otra">Otra partida</button>
+      <button type="button" class="boton secundario" id="btn-opciones">Cambiar opciones</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Cómo se juega ============ -->
+<dialog id="dialogo-ayuda" class="tarjeta dialogo">
+  <h2>Cómo se juega</h2>
+  <ol>
+    <li>Cada jugador tiene <strong>5 barcos</strong> escondidos en los puntos de su plano: un portaaviones de 4 puntos, dos fragatas de 3 y dos lanchas de 2. Van en horizontal o en vertical y no se tocan, ni en diagonal.</li>
+    <li>Para disparar, escribe las coordenadas del punto: <strong>(x, y)</strong>. La x dice cuánto te mueves en horizontal desde el origen (0, 0); la y, cuánto en vertical. Con números negativos, la x va a la izquierda y la y hacia abajo.</li>
+    <li><strong>Agua</strong>: no había barco. <strong>Tocado</strong>: has dado a un barco; vuelves a disparar. <strong>Hundido</strong>: ya le has dado en todos sus puntos; también vuelves a disparar.</li>
+    <li>Cuando dispara la máquina, dice el par (x, y) y tú lo tocas en tu plano. Si te equivocas de punto, te explica qué punto has tocado y lo vuelves a intentar.</li>
+    <li>Gana quien hunda antes toda la flota del otro.</li>
+  </ol>
+  <p><strong>Truco:</strong> alrededor de un barco hundido no puede haber otro barco: no gastes disparos ahí.</p>
+  <form method="dialog"><button class="boton principal">Entendido</button></form>
+</dialog>
+
+<script src="js/motor.js"></script>
+<script src="js/juego.js"></script>
+</body>
+</html>
