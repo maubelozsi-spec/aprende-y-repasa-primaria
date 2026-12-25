@@ -14,10 +14,19 @@ export function idAleatorio() {
 
 // Código de partida: 6 caracteres fáciles de dictar en voz alta
 // (sin O/0 ni I/1 para que no se confundan en la pizarra).
+// Carácter al azar con el generador criptográfico del navegador
+// (Math.random es predecible y no sirve para claves de acceso).
+function caracterAlAzar(alfabeto) {
+  const limite = 256 - (256 % alfabeto.length);
+  const b = new Uint8Array(1);
+  do { crypto.getRandomValues(b); } while (b[0] >= limite);
+  return alfabeto[b[0] % alfabeto.length];
+}
+
 export function generarCodigo() {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let c = "";
-  for (let i = 0; i < 6; i++) c += abc[Math.floor(Math.random() * abc.length)];
+  for (let i = 0; i < 6; i++) c += caracterAlAzar(abc);
   return c;
 }
 

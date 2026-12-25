@@ -90,7 +90,9 @@ document.addEventListener("ar:auth-ready", () => {
   el("btn-salir").addEventListener("click", async () => {
     await window.Auth.logoutStudent();
     borrarLocal(CLAVE_PROYECTO_ABIERTO);
-    pintar();
+    // Al salir se borra la copia local de la base de datos, que ya no se
+    // puede usar en esta página: se recarga para empezar limpia.
+    location.reload();
   });
 });
 
