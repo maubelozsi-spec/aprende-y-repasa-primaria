@@ -79,6 +79,20 @@
     const t = [caducados && `${caducados} caducado${caducados > 1 ? "s" : ""}`, pronto && `${pronto} caduca${pronto > 1 ? "n" : ""} en 30 días`].filter(Boolean).join(" · ");
     return `<a class="aviso-despensa" href="#/despensa">🥫 Despensa: ${t}. Revisar y reponer →</a>`;
   }
+  function avisoDocumentos() {
+    if (!window.SV_DOCS_ALERTAS) return "";
+    const { caducados, pronto } = window.SV_DOCS_ALERTAS();
+    if (!caducados && !pronto) return "";
+    const t = [caducados && `${caducados} caducado${caducados > 1 ? "s" : ""}`, pronto && `${pronto} caduca${pronto > 1 ? "n" : ""} en menos de 60 días`].filter(Boolean).join(" · ");
+    return `<a class="aviso-despensa" href="#/documentos">🪪 Documentos: ${t}. Renovar →</a>`;
+  }
+  function resumenPreparacion() {
+    if (!window.SV_PREPARACION) return "";
+    const p = window.SV_PREPARACION();
+    const a = window.SV_AUTONOMIA ? window.SV_AUTONOMIA() : null;
+    const dias = a ? (a.min >= 99 ? "más de una semana" : `${a.min.toLocaleString("es-ES", { maximumFractionDigits: 1 })} días`) : null;
+    return `<a class="prep-portada" href="#/preparacion">🪜 Tu preparación: <strong>${p.nivel ? "nivel " + p.nivel : "nivel cero"}</strong> · ${p.hechas}/${p.total} tareas${dias ? ` · tu casa aguanta <strong>${dias}</strong>` : ""} <progress max="${p.total}" value="${p.hechas}"></progress></a>`;
+  }
 
   function vistaInicio() {
     marcarNav("inicio");
@@ -89,16 +103,19 @@
         <h1>Banco de memoria de supervivencia</h1>
         <p class="lema">${total} fichas con dibujos para apagones, crisis y emergencias. Funciona sin internet. Emergencias: <strong>112</strong>.</p>
         <a class="btn-urgencia" href="#/urgencia"><span aria-hidden="true">🆘</span>¿Qué hago ahora?<small>Pasos inmediatos para cada emergencia</small></a>
-        ${avisoDespensa()}
+        <a class="llamar" href="#/ayuda">📞 112 · Mi posición · Avisar a la familia</a>
+        ${avisoDespensa()}${avisoDocumentos()}
+        ${resumenPreparacion()}
         <div class="urgente">
           <a href="#/a/primeros-minutos"><span>⚡</span>Se ha ido la luz</a>
           <a href="#/a/agua-desinfectar"><span>💧</span>Potabilizar agua</a>
-          <a href="#/a/rcp"><span>❤️</span>RCP</a>
+          <a href="#/rcp"><span>❤️</span>RCP con metrónomo</a>
           <a href="#/a/hemorragias"><span>🩸</span>Hemorragia</a>
           <a href="#/a/intoxicaciones"><span>☠️</span>Monóxido / intoxicación</a>
-          <a href="#/herramientas"><span>🔦</span>Linterna y SOS</a>
+          <a href="#/senales"><span>🔦</span>Linterna, silbato y SOS</a>
+          <a href="#/brujula"><span>🧭</span>Brújula y volver al punto</a>
           <a href="#/s/plan"><span>📋</span>Plan de actuación</a>
-          <a href="#/a/cuanto-en-casa"><span>🏠</span>¿Cuánto en casa?</a>
+          <a href="#/autonomia"><span>🏠</span>¿Cuántos días aguanta tu casa?</a>
           <a href="#/plan-familiar"><span>👪</span>Mi plan familiar</a>
           <a href="#/mapa-offline"><span>🗺️</span>Mapa sin conexión y compartir ubicación</a>
           <a href="#/mapa"><span>📍</span>Mi mapa (foto) y GPS</a>
@@ -264,6 +281,14 @@
         <a href="#/mapa-offline" style="background:var(--nota);border-color:var(--nota-b)"><span>🗺️</span>Mapa sin conexión, ubicación y rutas</a>
         <a href="#/despensa" style="background:var(--nota);border-color:var(--nota-b)"><span>🥫</span>Mi despensa y caducidades</a>
         <a href="#/urgencia" style="background:var(--nota);border-color:var(--nota-b)"><span>🆘</span>¿Qué hago ahora?</a>
+        <a href="#/ayuda" style="background:var(--nota);border-color:var(--nota-b)"><span>📞</span>112: mi posición y «estoy bien» a la familia</a>
+        <a href="#/rcp" style="background:var(--nota);border-color:var(--nota-b)"><span>❤️</span>Metrónomo y registro de RCP</a>
+        <a href="#/senales" style="background:var(--nota);border-color:var(--nota-b)"><span>📢</span>Linterna, luz roja, silbato y Morse</a>
+        <a href="#/brujula" style="background:var(--nota);border-color:var(--nota-b)"><span>🧭</span>Brújula y volver al punto</a>
+        <a href="#/autonomia" style="background:var(--nota);border-color:var(--nota-b)"><span>🏠</span>¿Cuántos días aguanta tu casa?</a>
+        <a href="#/preparacion" style="background:var(--nota);border-color:var(--nota-b)"><span>🪜</span>Mi preparación por niveles</a>
+        <a href="#/documentos" style="background:var(--nota);border-color:var(--nota-b)"><span>🪪</span>Mis documentos y caducidades</a>
+        <a href="#/tarjetas" style="background:var(--nota);border-color:var(--nota-b)"><span>🧒</span>Tarjetas «Si me pierdo» y ficha médica (QR)</a>
       </div>
 
       <section class="herr">
@@ -271,6 +296,7 @@
         <p class="desc">Pantalla blanca a pleno brillo, o destellos SOS en morse (··· ––– ···) para pedir ayuda de noche.</p>
         <button class="btn prim" id="h-luz">Encender linterna</button>
         <button class="btn" id="h-sos">Señal SOS</button>
+        <a class="btn" href="#/senales">Flash, luz roja, silbato y Morse →</a>
       </section>
 
       <section class="herr">

@@ -18,7 +18,83 @@
       "Si no respira normal: 30 compresiones en el centro del pecho, fuertes (5–6 cm) y rápidas (100–120 por minuto), y 2 ventilaciones si sabes hacerlas. Si no, solo compresiones sin parar.",
       "No pares hasta que llegue ayuda, la persona respire o no puedas más.",
       "Si respira pero no responde: posición lateral de seguridad y vigila que siga respirando.",
-    ], fichas: ["rcp", "lateral", "pas"] },
+    ], fichas: ["rcp", "lateral", "pas"], herramienta: ["#/rcp", "❤️ Abrir el metrónomo de RCP"] },
+    { id: "pecho", icono: "💔", titulo: "Dolor fuerte en el pecho", llamar: true, pasos: [
+      "Llama al 112 ya: no esperes a ver si se pasa.",
+      "Siéntale semiincorporado, en reposo, con la ropa aflojada. Que no camine.",
+      "Aspirina masticada solo si el 112 lo indica (no si es alérgico, sangra o toma anticoagulantes).",
+      "Si deja de responder y no respira normal: RCP y desfibrilador.",
+    ], fichas: ["infarto", "rcp"], herramienta: ["#/rcp", "❤️ Metrónomo de RCP"] },
+    { id: "ictus", icono: "🧠", titulo: "Boca torcida, brazo sin fuerza o habla rara (ictus)", llamar: true, pasos: [
+      "Llama al 112 y di «posible ictus».",
+      "Apunta la hora a la que empezó o la última vez que se le vio bien.",
+      "Túmbale con la cabeza algo levantada; si vomita o pierde el conocimiento, de lado.",
+      "Nada de comer, beber ni pastillas.",
+    ], fichas: ["ictus", "lateral"] },
+    { id: "convulsiones", icono: "⚡", titulo: "Convulsiones", pasos: [
+      "Aparta objetos, protege la cabeza y mira la hora.",
+      "No le sujetes ni le metas nada en la boca.",
+      "Al acabar, ponle de lado y comprueba que respira.",
+      "112 si dura más de 5 minutos, se repite, es la primera vez, se ha herido o no respira bien.",
+    ], fichas: ["convulsiones", "lateral"] },
+    { id: "anafilaxia", icono: "🐝", titulo: "Alergia grave: se le hincha la cara o se ahoga", llamar: true, pasos: [
+      "Llama al 112 y di «anafilaxia».",
+      "Si tiene autoinyector de adrenalina, úsalo ya en el muslo, por fuera.",
+      "Si le cuesta respirar, sentado; si está mareado o pálido, tumbado con las piernas en alto.",
+      "Si no responde y no respira normal: RCP.",
+    ], fichas: ["anafilaxia", "mordeduras"] },
+    { id: "calor", icono: "🥵", titulo: "Golpe de calor", llamar: true, pasos: [
+      "Llévale a la sombra o a un sitio fresco y llama al 112 si está confuso, no suda o se desmaya.",
+      "Enfríale rápido: quita ropa, moja todo el cuerpo con agua y abanica; paños fríos en cuello, axilas e ingles.",
+      "Si está consciente y traga bien, que beba agua a sorbos.",
+    ], fichas: ["calor", "ola-calor"] },
+    { id: "frio", icono: "🥶", titulo: "Mucho frío, tiritona o confusión (hipotermia)", pasos: [
+      "Llévale a resguardo del viento y la humedad. Quítale la ropa mojada.",
+      "Abrígale entero, cabeza incluida, y aíslale del suelo. Calor en el tronco, no en brazos y piernas.",
+      "Bebidas calientes y dulces solo si está consciente. Nada de alcohol.",
+      "112 si está confuso, muy dormido o ha dejado de tiritar. Muévele con suavidad.",
+    ], fichas: ["hipotermia", "frio-casa"] },
+    { id: "gas", icono: "🔥", titulo: "Huele a gas", pasos: [
+      "No toques interruptores, timbres ni enchufes. Nada de llamas.",
+      "Abre ventanas y cierra la llave del gas.",
+      "Sal de casa y avisa a los vecinos llamando a la puerta.",
+      "Desde fuera, llama a urgencias de tu compañía de gas o al 112.",
+    ], fichas: ["fuga-gas", "intoxicaciones"] },
+    { id: "trafico", icono: "🚗", titulo: "Accidente de tráfico", llamar: true, pasos: [
+      "Protege: luces de emergencia, chaleco y baliza V-16. Ponte tras el guardarraíl.",
+      "Avisa al 112: carretera, kilómetro, sentido y número de heridos.",
+      "No muevas a los heridos salvo peligro. No quites el casco a un motorista.",
+      "Si alguien no respira: RCP. Si sangra mucho: presiona la herida.",
+    ], fichas: ["accidente-trafico", "pas", "hemorragias"] },
+    { id: "nieve", icono: "❄️", titulo: "Atrapado en el coche por la nieve", pasos: [
+      "Quédate en el coche y llama al 112 con tu posición.",
+      "Motor y calefacción 10 minutos cada hora, con una ventanilla algo abierta.",
+      "Mantén el tubo de escape libre de nieve (riesgo de monóxido).",
+      "Abrigaos juntos y deja algo visible para que os encuentren.",
+    ], fichas: ["nevada-coche", "hipotermia"] },
+    { id: "ascensor", icono: "🛗", titulo: "Atrapado en un ascensor", pasos: [
+      "Calma: no se cae y hay aire de sobra.",
+      "Pulsa la alarma y habla por el interfono.",
+      "Si no responde, llama al 112 o a un vecino y di dónde estás.",
+      "No abras las puertas ni intentes salir.",
+    ], fichas: ["ascensor"] },
+    { id: "confinarse", icono: "🏠", titulo: "Piden quedarse en casa (confinamiento)", pasos: [
+      "Entra, cierra puertas y ventanas y apaga aire acondicionado y extractores.",
+      "Ve a una habitación interior y tapa rendijas.",
+      "No vayas a por los niños al colegio: allí también los protegen.",
+      "Escucha la radio y los avisos oficiales.",
+    ], fichas: ["confinamiento", "quimica"] },
+    { id: "es-alert", icono: "📲", titulo: "Me ha llegado un ES-Alert", pasos: [
+      "Léelo entero y haz lo que indica.",
+      "No llames al 112 para preguntar.",
+      "Infórmate por la radio y avisa a quien no lo haya visto.",
+    ], fichas: ["es-alert", "avisos"] },
+    { id: "sin-movil", icono: "📵", titulo: "No hay móvil ni internet y la familia está separada", pasos: [
+      "Id al punto de encuentro acordado en el plan familiar.",
+      "Los niños esperan en el colegio.",
+      "Deja una nota en casa: dónde vas y a qué hora.",
+      "Prueba SMS de vez en cuando y escucha la radio.",
+    ], fichas: ["sin-movil", "plan-familiar"], herramienta: ["#/plan-familiar", "Ver mi plan familiar"] },
     { id: "sangra", icono: "🩸", titulo: "Hemorragia fuerte", llamar: true, pasos: [
       "Guantes o una bolsa de plástico en la mano si puedes.",
       "Aprieta fuerte y directamente sobre la herida con un paño, al menos 10 minutos sin levantar.",
@@ -106,7 +182,7 @@
       "Envía tu ubicación por SMS a la familia desde el mapa (el SMS funciona sin internet si hay cobertura).",
       "Si tienes cobertura, llama al 112 y da las coordenadas. Ahorra batería.",
       "Si no sabes volver: quédate en un sitio visible, abrígate y haz señales (3 pitidos, 3 destellos).",
-    ], fichas: ["cabeza-fria", "orientarse", "senales-socorro"], herramienta: ["#/mapa-offline", "Ver mi posición en el mapa"] },
+    ], fichas: ["cabeza-fria", "orientarse", "senales-socorro", "monte-antes"], herramienta: ["#/brujula", "🧭 Brújula y volver al punto"] },
   ];
 
   function vistaUrgencia(main, arg) {
@@ -117,6 +193,7 @@
         <div class="miga"><a href="#/">Inicio</a> › ¿Qué hago ahora?</div>
         <h1>¿Qué hago ahora?</h1>
         <a class="llamar" href="tel:112">📞 Llamar al 112</a>
+        <p><a class="btn prim" href="#/ayuda">📍 Mi posición para el 112 y avisar a la familia</a></p>
         <p class="desc">Elige lo que está pasando. Verás solo los pasos imprescindibles, en orden.</p>
         <div class="urg-grid">
           ${URG.map((x) => `<a href="#/urgencia/${x.id}"><span aria-hidden="true">${x.icono}</span>${esc(x.titulo)}</a>`).join("")}
@@ -130,10 +207,15 @@
       <h1><span aria-hidden="true">${u.icono}</span> ${esc(u.titulo)}</h1>
       ${u.llamar ? `<a class="llamar" href="tel:112">📞 Llamar al 112</a>` : ""}
       <ol class="pasos urg-pasos">${u.pasos.map((p) => `<li>${esc(p)}</li>`).join("")}</ol>
+      <div class="botonera"><button class="btn" id="u-voz">🔊 Leer en voz alta</button>${u.llamar ? ` <a class="btn" href="#/ayuda">📍 Mi posición para el 112</a>` : ""}</div>
       ${u.herramienta ? `<p><a class="btn prim" href="${u.herramienta[0]}">${esc(u.herramienta[1])}</a></p>` : ""}
       <h2>Más detalle</h2>
       <ul class="lista-art">${fichas.map(([id, t]) => `<li><a href="#/a/${id}">${esc(t)}</a></li>`).join("")}</ul>
       <p><a class="btn" href="#/urgencia">← Otra situación</a></p>`;
+    const bv = $("#u-voz");
+    if (bv) bv.onclick = () => {
+      if (!window.SV_HABLAR || !window.SV_HABLAR(u.titulo + ". " + u.pasos.map((p, i) => `Paso ${i + 1}. ${p}`).join(" "))) alert("Este dispositivo no tiene voz disponible.");
+    };
   }
 
   // ===================== Mi despensa =====================
