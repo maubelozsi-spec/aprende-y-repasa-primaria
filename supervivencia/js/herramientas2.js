@@ -297,7 +297,7 @@
           info = `<span class="flecha-gps" style="transform:rotate(${giro}deg)" aria-hidden="true">⬆</span> ${fmtD(d)} · ${Math.round(b)}° ${cardinal(b)}`;
         }
         return `<li><span>${TIPOS[p.tipo] || "📍"} <strong>${esc(p.nombre)}</strong><br><small>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</small><br>${info}</span>
-          <span><a class="btn" href="geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}(${encodeURIComponent(p.nombre)})">Abrir en mapa</a> <button class="btn" data-q="${i}">Quitar</button></span></li>`;
+          <span><a class="btn" href="geo:${Number(p.lat)},${Number(p.lon)}?q=${Number(p.lat)},${Number(p.lon)}(${encodeURIComponent(p.nombre)})">Abrir en mapa</a> <button class="btn" data-q="${i}">Quitar</button></span></li>`;
       }).join("") : `<li><span class="desc">Sin puntos guardados.</span></li>`;
       box.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { if (!confirm("¿Quitar este punto?")) return; const ps2 = puntos(); ps2.splice(+b.dataset.q, 1); LS.set("puntos", ps2); pintar(); }));
     };

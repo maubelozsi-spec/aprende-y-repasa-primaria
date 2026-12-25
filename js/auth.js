@@ -18,6 +18,9 @@ import {
   setDoc,
   updateDoc,
   serverTimestamp,
+  deleteField,
+  terminate,
+  clearIndexedDbPersistence,
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import {
   createUserWithEmailAndPassword,
@@ -49,13 +52,10 @@ const SOLUCIONES_STORAGE_KEY = "ar_soluciones";
 // temas ocultos ya calculada y se limita a leerla.
 const PREVIEW_SESSION_KEY = "ar_vista_alumno";
 
-// Clave compartida para poder crear una cuenta de docente: solo sirve
-// para que no se registre cualquiera que llegue a la página por
-// casualidad, compartiéndola con el profesorado del centro. No es un
-// secreto real: al comprobarse en el navegador, cualquiera que mire
-// el código fuente de esta página puede leerla. Si se filtra, basta
-// con cambiar este valor (las cuentas ya creadas no se ven afectadas).
-const TEACHER_SIGNUP_PASSCODE = "5an1ñdalecio.26-27";
+// Clave del centro para crear una cuenta de docente: ya NO está en este
+// código. La comprueban las reglas de Firestore contra el documento
+// ajustesPrivados/registroDocente (campo "clave"), que nadie puede leer
+// desde la web y que el administrador cambia en la consola de Firebase.
 
 function saveTeacherSession(profile) {
   try {
@@ -155,24 +155,61 @@ async function startStudentPreview(preview) {
       preview
     )
   );
-  try {
-    await signOut(auth);
-  } catch (e) {
-    // Sin conexión: la sesión local se cierra igualmente más abajo.
-  }
+  await cerrarSesionFirebase();
   clearTeacherSession();
 }
 
-async function signUpTeacher(email, password, displayName, claveCentro) {
-  if (String(claveCentro || "").trim() !== TEACHER_SIGNUP_PASSCODE) {
-    throw new Error("La clave del centro no es correcta.");
+// Cierra la sesión de Firebase y borra la copia local de Firestore de este
+// navegador (IndexedDB). Con la caché persistente, tras cerrar sesión
+// seguían guardados en el dispositivo los datos ya vistos (claves y
+// progreso del alumnado, notas del cuaderno de evaluación, diarios...), y
+// en un ordenador de aula compartido cualquiera podía leerlos. Después
+// de esto Firestore no se puede usar en la página: quien la llama
+// recarga o cambia de página.
+async function cerrarSesionFirebase() {
+  try {
+    await signOut(auth);
+  } catch (e) {
+    // Sin conexión: la sesión local se cierra igualmente.
   }
+  try {
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+  } catch (e) {
+    // Otra pestaña de la app sigue abierta con la base de datos: no se
+    // puede borrar ahora; se borrará al cerrar sesión con ella cerrada.
+  }
+}
+
+// Da de alta como docente la cuenta recién creada. Las reglas solo lo
+// permiten si claveCentro coincide con la del centro; justo después se
+// borra la clave del documento. Si no coincide, se elimina la cuenta de
+// correo recién creada, para que no quede una cuenta suelta. Cifras y
+// Letras y Economía Familiar hacen lo mismo en su propio panel.
+async function altaDocente(user, email, displayName, claveCentro) {
+  try {
+    await setDoc(doc(db, "teachers", user.uid), {
+      displayName: displayName,
+      email: email,
+      createdAt: serverTimestamp(),
+      claveCentro: String(claveCentro || "").trim(),
+    });
+  } catch (e) {
+    try {
+      await user.delete();
+    } catch (e2) {
+      await signOut(auth).catch(() => {});
+    }
+    if (e && e.code === "permission-denied") throw new Error("La clave del centro no es correcta.");
+    throw e;
+  }
+  await updateDoc(doc(db, "teachers", user.uid), { claveCentro: deleteField() }).catch(() => {});
+}
+
+async function signUpTeacher(email, password, displayName, claveCentro) {
+  if (!String(claveCentro || "").trim()) throw new Error("Escribe la clave del centro.");
   const cred = await createUserWithEmailAndPassword(auth, email, password);
-  await setDoc(doc(db, "teachers", cred.user.uid), {
-    displayName: displayName,
-    email: email,
-    createdAt: serverTimestamp(),
-  });
+  await altaDocente(cred.user, email, displayName, claveCentro);
   const profile = { uid: cred.user.uid, email: email, displayName: displayName };
   saveTeacherSession(profile);
   return profile;
@@ -192,7 +229,7 @@ async function loginTeacher(email, password) {
 }
 
 async function logoutTeacher() {
-  await signOut(auth);
+  await cerrarSesionFirebase();
   clearTeacherSession();
   clearPreviewSession();
 }
@@ -282,6 +319,10 @@ async function claimStudentCode(rawCode) {
 
 async function logoutStudent() {
   clearStudentSession();
+  // También se cierra la sesión anónima y se borra la copia local: en un
+  // Chromebook compartido, el siguiente alumno no debe poder ver lo que
+  // quedó guardado (p. ej., el diario de La Ciudadela).
+  await cerrarSesionFirebase();
 }
 
 // El mismo alumno puede trabajar en clase y en casa. Como cada

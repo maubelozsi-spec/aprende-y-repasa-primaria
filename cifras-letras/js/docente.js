@@ -8,7 +8,7 @@
 // ============================================================
 
 import {
-  doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, query, where, getDocs,
   onSnapshot, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import {
@@ -47,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("btn-cambiar-modo").addEventListener("click", () => {
     modoRegistro = !modoRegistro;
     $("caja-nombre").style.display = modoRegistro ? "" : "none";
+    $("caja-clave-centro").style.display = modoRegistro ? "" : "none";
     $("btn-entrar").textContent = modoRegistro ? "Crear cuenta y entrar" : "Entrar";
     $("btn-cambiar-modo").textContent = modoRegistro ? "Ya tengo cuenta" : "No tengo cuenta: crear una";
   });
@@ -85,12 +86,23 @@ async function entrar(e) {
   try {
     let cred;
     if (modoRegistro) {
+      // La clave del centro la comprueban las reglas de Firestore (no está
+      // en el código). Si no es correcta, se borra la cuenta recién creada.
+      const claveCentro = $("campo-clave-centro").value.trim();
+      if (!claveCentro) throw new Error("Escribe la clave del centro.");
       cred = await createUserWithEmailAndPassword(auth, email, clave);
-      await setDoc(doc(db, "teachers", cred.user.uid), {
-        displayName: $("campo-nombre").value.trim() || email,
-        email: email,
-        createdAt: serverTimestamp(),
-      });
+      try {
+        await setDoc(doc(db, "teachers", cred.user.uid), {
+          displayName: $("campo-nombre").value.trim() || email,
+          email: email,
+          createdAt: serverTimestamp(),
+          claveCentro: claveCentro,
+        });
+      } catch (exAlta) {
+        await cred.user.delete().catch(() => signOut(auth).catch(() => {}));
+        throw exAlta && exAlta.code === "permission-denied" ? new Error("La clave del centro no es correcta.") : exAlta;
+      }
+      await updateDoc(doc(db, "teachers", cred.user.uid), { claveCentro: deleteField() }).catch(() => {});
     } else {
       cred = await signInWithEmailAndPassword(auth, email, clave);
     }

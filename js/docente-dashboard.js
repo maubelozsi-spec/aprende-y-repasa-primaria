@@ -41,9 +41,18 @@ function ordenarPorNombre(docs, campo) {
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+// Carácter al azar con el generador criptográfico del navegador
+// (Math.random es predecible y no sirve para claves de acceso).
+function caracterAlAzar(alfabeto) {
+  const limite = 256 - (256 % alfabeto.length);
+  const b = new Uint8Array(1);
+  do { crypto.getRandomValues(b); } while (b[0] >= limite);
+  return alfabeto[b[0] % alfabeto.length];
+}
+
 function genCode() {
   let code = "";
-  for (let i = 0; i < 6; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  for (let i = 0; i < 6; i++) code += caracterAlAzar(CODE_CHARS);
   return code;
 }
 

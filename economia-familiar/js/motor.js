@@ -38,10 +38,19 @@ export function euros(n) {
 }
 
 // Código de acceso de familia: 6 caracteres sin confusos (0/O, 1/I/L).
+// Carácter al azar con el generador criptográfico del navegador
+// (Math.random es predecible y no sirve para claves de acceso).
+function caracterAlAzar(alfabeto) {
+  const limite = 256 - (256 % alfabeto.length);
+  const b = new Uint8Array(1);
+  do { crypto.getRandomValues(b); } while (b[0] >= limite);
+  return alfabeto[b[0] % alfabeto.length];
+}
+
 export function generarCodigo() {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let out = "";
-  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < 6; i++) out += caracterAlAzar(chars);
   return out;
 }
 

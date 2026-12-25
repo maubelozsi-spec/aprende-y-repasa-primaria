@@ -43,10 +43,29 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == teacherId;
     }
 
-    // Sesión de docente: cuenta con correo, nunca una sesión anónima
-    // (las del alumnado y los jugadores).
+    // Sesión de docente: cuenta con correo (nunca una sesión anónima, que
+    // son las del alumnado y los jugadores) Y dada de alta como docente en
+    // teachers/{uid}, cosa que solo se puede hacer con la clave del centro
+    // (ver match /teachers). Crear una cuenta de correo en Firebase está al
+    // alcance de cualquiera con la configuración pública de la web; sin la
+    // clave del centro, esa cuenta no puede hacer nada de docente.
     function esDocente() {
-      return signedIn() && request.auth.token.firebase.sign_in_provider != "anonymous";
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider != "anonymous"
+        && exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+
+    // Ajustes que nadie puede leer ni escribir desde la web; solo se
+    // cambian en la consola de Firebase. ajustesPrivados/registroDocente
+    // guarda, en el campo "clave", la clave del centro para crear cuentas
+    // de docente. Si no existe, nadie puede darse de alta como docente.
+    match /ajustesPrivados/{id} {
+      allow read, write: if false;
+    }
+
+    function claveCentroCorrecta(clave) {
+      return clave is string
+        && clave == get(/databases/$(database)/documents/ajustesPrivados/registroDocente).data.clave;
     }
 
     // ¿Es esta sesión la del dispositivo activo de un alumno del docente
@@ -81,8 +100,20 @@ service cloud.firestore {
 
     // ================= App educativa =================
 
+    // Alta de docente: solo con la clave del centro, que se comprueba aquí,
+    // en el servidor (antes se comprobaba en el navegador y estaba escrita
+    // en el código público de la web). La web la borra del documento justo
+    // después de crearlo.
     match /teachers/{teacherId} {
-      allow read, write: if isOwnerTeacher(teacherId);
+      allow read, delete: if isOwnerTeacher(teacherId);
+      allow create: if isOwnerTeacher(teacherId)
+        && request.auth.token.firebase.sign_in_provider != "anonymous"
+        && request.resource.data.keys().hasOnly(["displayName", "email", "createdAt", "claveCentro"])
+        && claveCentroCorrecta(request.resource.data.claveCentro);
+      allow update: if isOwnerTeacher(teacherId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["displayName", "email", "claveCentro"])
+        && (!("claveCentro" in request.resource.data)
+            || request.resource.data.claveCentro == resource.data.get("claveCentro", null));
     }
 
     // Cuaderno de evaluación (cuaderno-evaluacion/): notas, dificultades
@@ -91,8 +122,7 @@ service cloud.firestore {
     // dueño puede leerlo o escribirlo; nunca una sesión anónima (las del
     // alumnado), aunque el uid coincidiera.
     function esDocenteDueno(teacherId) {
-      return isOwnerTeacher(teacherId)
-        && request.auth.token.firebase.sign_in_provider != "anonymous";
+      return isOwnerTeacher(teacherId) && esDocente();
     }
 
     match /cuadernoEval/{teacherId} {
@@ -273,7 +303,7 @@ service cloud.firestore {
       // mes actual, ajustes) conociendo su ID; listar, solo el docente.
       allow get: if signedIn();
       allow list: if signedIn() && resource.data.teacherId == request.auth.uid;
-      allow create: if signedIn() && request.resource.data.teacherId == request.auth.uid;
+      allow create: if esDocente() && request.resource.data.teacherId == request.auth.uid;
       allow update, delete: if isOwnerTeacher(resource.data.teacherId);
     }
 
@@ -282,7 +312,7 @@ service cloud.firestore {
       // de las demás familias salvo el docente de la partida).
       allow get: if signedIn();
       allow list: if signedIn() && resource.data.teacherId == request.auth.uid;
-      allow create: if signedIn() && request.resource.data.teacherId == request.auth.uid;
+      allow create: if esDocente() && request.resource.data.teacherId == request.auth.uid;
       // Reclamar el código: cualquier sesión que lo conozca puede
       // apuntarse como dispositivo activo (solo authUid/lastLoginAt).
       // Jugar (escribir el estado del juego): solo el dispositivo que
@@ -332,7 +362,7 @@ service cloud.firestore {
       // Eventos de la localidad (Feria, Reyes…): los define el
       // docente y los leen todas las familias de la clase.
       allow get, list: if signedIn();
-      allow create: if signedIn() && request.resource.data.teacherId == request.auth.uid;
+      allow create: if esDocente() && request.resource.data.teacherId == request.auth.uid;
       allow update, delete: if isOwnerTeacher(resource.data.teacherId);
     }
 
@@ -782,6 +812,10 @@ service cloud.firestore {
     function miIdPublico() {
       return get(/databases/$(database)/documents/students/$(sesionAlumno().code)).data.get("publicId", "");
     }
+    // Opción elegida en un paso: un número pequeño (o nada todavía).
+    function opcionValida(m, k) {
+      return !(k in m) || (m[k] is int && m[k] >= 0 && m[k] <= 9);
+    }
     function textoCorto(m, k, max) {
       return !(k in m) || (m[k] is string && m[k].size() <= max);
     }
@@ -811,6 +845,9 @@ service cloud.firestore {
                         && request.resource.data.paso is int
                         && request.resource.data.paso >= 0 && request.resource.data.paso <= 9
                         && request.resource.data.ch.keys().hasOnly(["0", "1", "2"])
+                        && opcionValida(request.resource.data.ch, "0")
+                        && opcionValida(request.resource.data.ch, "1")
+                        && opcionValida(request.resource.data.ch, "2")
                         && request.resource.data.why.keys().hasOnly(["0", "1", "2"])
                         && request.resource.data.com.keys().hasOnly(["0", "1", "2"])
                         && textoCorto(request.resource.data.why, "0", 1200)
@@ -823,8 +860,12 @@ service cloud.firestore {
     }
 
     match /farChat/{mensajeId} {
+      // El alumnado solo lee el chat de las partidas en las que juega (la
+      // consulta filtra por partidaId), no el de otras partidas del docente.
       allow read: if isOwnerTeacher(resource.data.teacherId)
-                  || (esAlumnoDe(resource.data.teacherId) && resource.data.estado == "visible");
+                  || (esAlumnoDe(resource.data.teacherId)
+                      && resource.data.estado == "visible"
+                      && partidaFaros(resource.data.partidaId).miembros.get(miIdPublico(), "") != "");
       allow create: if esAutor(request.resource.data.autorId)
                     && request.resource.data.keys().hasOnly(["teacherId", "partidaId", "cuadrilla", "autorId", "texto", "estado", "ts"])
                     && request.resource.data.texto is string
