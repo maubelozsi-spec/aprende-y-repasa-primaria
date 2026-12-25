@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="../js/acceso.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Archipiélago de cifras: juego de cálculo para 5.º y 6.º de Primaria. Traza caminos entre islas y elige las operaciones para llegar al número objetivo.">
+<title>Archipiélago de cifras · Aprende y Repasa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/archipielago.css">
+</head>
+<body>
+
+<header class="barra">
+  <a class="volver" href="../juegos/index.html">← Juegos</a>
+  <span class="barra-titulo">Archipiélago de cifras 🏝️</span>
+  <button type="button" class="enlace" id="btn-ayuda">Cómo se juega</button>
+</header>
+
+<!-- ============ Pantalla de inicio ============ -->
+<main id="pantalla-inicio" class="pantalla">
+  <section class="tarjeta portada">
+    <h1>Archipiélago de cifras</h1>
+    <p class="entrada">Sale un número objetivo. Traza un camino de 3 a 5 islas vecinas, pon una operación entre cada dos y llega <strong>exactamente</strong> a ese número. Si aciertas, las islas libres del camino pasan a ser tuyas.</p>
+  </section>
+
+  <form id="form-opciones" class="tarjeta opciones" novalidate>
+    <fieldset>
+      <legend>¿Cómo quieres jugar?</legend>
+      <label class="opcion"><input type="radio" name="modo" value="solo" checked>
+        <span><strong>Conquista el archipiélago</strong><small>Tú solo: consigue todas las islas con los menos fallos posibles.</small></span></label>
+      <label class="opcion"><input type="radio" name="modo" value="maquina">
+        <span><strong>Contra la máquina</strong><small>Gana quien tenga más islas cuando se acabe el archipiélago.</small></span></label>
+      <label class="opcion"><input type="radio" name="modo" value="varios">
+        <span><strong>Varios jugadores</strong><small>De 2 a 4, por turnos en el mismo dispositivo o en la pizarra digital.</small></span></label>
+    </fieldset>
+
+    <fieldset id="caja-jugadores" hidden>
+      <legend>Jugadores</legend>
+      <div class="fila-nombres" id="lista-nombres"></div>
+      <div class="fila-botones">
+        <button type="button" class="boton secundario" id="btn-menos">− Quitar</button>
+        <button type="button" class="boton secundario" id="btn-mas">+ Añadir</button>
+      </div>
+    </fieldset>
+
+    <fieldset id="caja-maquina" hidden>
+      <legend>La máquina</legend>
+      <label class="opcion corta"><input type="radio" name="dificultad" value="facil" checked><span>Fácil <small>a veces se equivoca</small></span></label>
+      <label class="opcion corta"><input type="radio" name="dificultad" value="normal"><span>Normal <small>casi nunca falla</small></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Nivel</legend>
+      <div id="lista-niveles"></div>
+    </fieldset>
+
+    <fieldset class="dos-columnas">
+      <div>
+        <legend>Tamaño</legend>
+        <label class="opcion corta"><input type="radio" name="tam" value="4" checked><span>4 × 4 <small>unos 10 minutos</small></span></label>
+        <label class="opcion corta"><input type="radio" name="tam" value="5"><span>5 × 5 <small>unos 20 minutos</small></span></label>
+      </div>
+      <div>
+        <legend>Tiempo por turno</legend>
+        <label class="opcion corta"><input type="radio" name="tiempo" value="0" checked><span>Sin límite</span></label>
+        <label class="opcion corta"><input type="radio" name="tiempo" value="90"><span>90 segundos</span></label>
+        <label class="opcion corta"><input type="radio" name="tiempo" value="60"><span>60 segundos</span></label>
+      </div>
+    </fieldset>
+
+    <button type="submit" class="boton principal grande">¡A jugar!</button>
+    <p class="records" id="records"></p>
+  </form>
+</main>
+
+<!-- ============ Pantalla de juego ============ -->
+<main id="pantalla-juego" class="pantalla" hidden>
+  <div class="marcador" id="marcador" aria-label="Marcador"></div>
+
+  <div class="juego">
+    <section class="col-tablero">
+      <div class="objetivo" id="objetivo">
+        <span class="objetivo-etiqueta" id="objetivo-quien">Objetivo</span>
+        <span class="objetivo-numero" id="objetivo-numero">—</span>
+        <span class="reloj" id="reloj" hidden></span>
+      </div>
+      <div class="tablero-marco">
+        <div class="tablero" id="tablero" role="grid" aria-label="Tablero de islas"></div>
+        <svg class="puentes" id="puentes" aria-hidden="true"></svg>
+      </div>
+    </section>
+
+    <section class="col-panel">
+      <div class="tarjeta panel-cuenta">
+        <h2 class="panel-titulo">Tu camino</h2>
+        <p class="ayuda-camino" id="ayuda-camino">Toca una isla para empezar. Después, toca islas vecinas (arriba, abajo, izquierda o derecha). Toca la última para quitarla.</p>
+        <div class="expresion" id="expresion" aria-live="polite"></div>
+        <div class="acciones">
+          <button type="button" class="boton principal" id="btn-comprobar" disabled>Comprobar</button>
+          <button type="button" class="boton secundario" id="btn-borrar">Borrar camino</button>
+          <button type="button" class="boton secundario" id="btn-pista">💡 Pista</button>
+        </div>
+      </div>
+      <div class="tarjeta panel-mensaje" id="mensaje" aria-live="polite" role="status"></div>
+      <button type="button" class="enlace salir" id="btn-salir">Terminar la partida</button>
+    </section>
+  </div>
+</main>
+
+<!-- ============ Cambio de turno (varios jugadores) ============ -->
+<div class="velo" id="velo-turno" hidden>
+  <div class="tarjeta velo-caja">
+    <p class="velo-sub">Ahora juega</p>
+    <p class="velo-nombre" id="velo-nombre"></p>
+    <button type="button" class="boton principal grande" id="btn-empezar-turno">Empezar mi turno</button>
+  </div>
+</div>
+
+<!-- ============ Fin de partida ============ -->
+<div class="velo" id="velo-fin" hidden>
+  <div class="tarjeta velo-caja" role="dialog" aria-modal="true" aria-labelledby="fin-titulo">
+    <p class="velo-emoji" id="fin-emoji">🏆</p>
+    <h2 id="fin-titulo"></h2>
+    <p id="fin-texto"></p>
+    <div class="fila-botones centrada">
+      <button type="button" class="boton principal" id="btn-otra">Otra partida igual</button>
+      <button type="button" class="boton secundario" id="btn-opciones">Cambiar opciones</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Cómo se juega ============ -->
+<dialog id="dialogo-ayuda" class="tarjeta dialogo">
+  <h2>Cómo se juega</h2>
+  <ol>
+    <li>Arriba sale el <strong>número objetivo</strong>. Siempre hay al menos una forma de conseguirlo.</li>
+    <li>Toca islas para trazar un <strong>camino de 3 a 5 islas</strong>. Cada isla tiene que tocar a la anterior por un lado (no en diagonal) y no se puede repetir.</li>
+    <li>Elige la <strong>operación</strong> que va entre cada dos islas.</li>
+    <li>Pulsa <strong>Comprobar</strong>. Si da el objetivo, las islas libres del camino son tuyas. Si no, pierdes el turno, pero verás la cuenta paso a paso.</li>
+    <li>Puedes pasar por tus islas, pero <strong>no por las de otro jugador</strong>. Y el camino tiene que tocar al menos una isla libre.</li>
+  </ol>
+  <h3>Cómo se calcula</h3>
+  <p><strong>Niveles 1, 2 y 4:</strong> en orden, de izquierda a derecha. 2 + 3 × 4 = 5 × 4 = 20.</p>
+  <p><strong>Nivel 3:</strong> con jerarquía de las operaciones: primero × y ÷, después + y −. 2 + 3 × 4 = 2 + 12 = 14.</p>
+  <p>Ningún paso puede dar un número negativo, y en los niveles 1 y 2 las divisiones tienen que ser exactas. Si te pasa, te lo avisa y puedes cambiar la cuenta sin perder el turno.</p>
+  <h3>Cómo se gana</h3>
+  <p><strong>Tú solo:</strong> consigue todas las islas con los menos fallos posibles.<br>
+  <strong>Con rivales:</strong> la partida acaba cuando no quedan islas libres (o nadie puede jugar). Gana quien tenga más islas. Truco: como nadie puede pasar por tus islas, también sirven para cortar el paso a los demás.</p>
+  <p><strong>💡 Pista:</strong> te enseña en qué isla empieza una solución y cuántas islas tiene. Hay dos por partida.</p>
+  <form method="dialog"><button class="boton principal">Entendido</button></form>
+</dialog>
+
+<script src="js/motor.js"></script>
+<script src="js/juego.js"></script>
+</body>
+</html>

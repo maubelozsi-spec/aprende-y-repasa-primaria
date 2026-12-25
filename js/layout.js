@@ -97,6 +97,7 @@ const NAV = [
           { id: "propiedades-operaciones", label: "Propiedades de las operaciones", href: "matematicas/propiedades-operaciones.html", available: true },
           { id: "numeros-romanos", label: "Números romanos", href: "matematicas/numeros-romanos.html", available: true },
           { id: "calculo-mental", label: "Cálculo mental", href: "matematicas/calculo-mental.html", available: true },
+          { id: "archipielago", label: "Archipiélago de cifras 🏝️", href: "archipielago/index.html", available: true },
         ],
       },
       {
@@ -122,6 +123,7 @@ const NAV = [
         items: [
           { id: "angulos", label: "Ángulos", href: "matematicas/angulos.html", available: true },
           { id: "coordenadas", label: "Coordenadas, simetrías, traslaciones y giros", href: "matematicas/coordenadas.html", available: true },
+          { id: "flota", label: "Hundir la flota en el plano ⚓", href: "flota/index.html", available: true },
           { id: "areas", label: "Área de figuras planas y polígonos", href: "matematicas/areas.html", available: true },
           { id: "circunferencia", label: "Circunferencia y círculo", href: "matematicas/circunferencia.html", available: true },
           { id: "cuerpos-geometricos", label: "Cuerpos geométricos y su desarrollo", href: "matematicas/cuerpos-geometricos.html", available: true },
