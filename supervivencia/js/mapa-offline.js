@@ -32,12 +32,13 @@
     abrir() {
       if (this.db) return Promise.resolve(this.db);
       return new Promise((ok, ko) => {
-        const r = indexedDB.open("sv-mapas-offline", 1);
+        const r = indexedDB.open("sv-mapas-offline", 2);
         r.onupgradeneeded = () => {
-          const d = r.result;
-          d.createObjectStore("teselas");
-          d.createObjectStore("zonas", { keyPath: "id" });
-          d.createObjectStore("rutas", { keyPath: "id" });
+          const d = r.result, hay = (n) => d.objectStoreNames.contains(n);
+          if (!hay("teselas")) d.createObjectStore("teselas");
+          if (!hay("zonas")) d.createObjectStore("zonas", { keyPath: "id" });
+          if (!hay("rutas")) d.createObjectStore("rutas", { keyPath: "id" });
+          if (!hay("pois")) d.createObjectStore("pois", { keyPath: "id" });
         };
         r.onsuccess = () => { this.db = r.result; ok(this.db); };
         r.onerror = () => ko(r.error);
@@ -305,6 +306,56 @@
     return CapaOffline;
   }
 
+  // ---------------------------------------------------------------- lugares útiles (OpenStreetMap)
+  // Desfibriladores, fuentes, hospitales, centros de salud, farmacias y refugios de la zona
+  // visible, desde la API Overpass (gratuita, sin clave). Se guardan para verlos sin conexión.
+  const POI = {
+    dea: { ico: "❤️‍🩹", nom: "Desfibrilador (DEA)" },
+    agua: { ico: "🚰", nom: "Fuente de agua potable" },
+    manantial: { ico: "💧", nom: "Manantial (potabilizar)" },
+    hospital: { ico: "🏥", nom: "Hospital" },
+    salud: { ico: "🩺", nom: "Centro de salud / consultorio" },
+    farmacia: { ico: "💊", nom: "Farmacia" },
+    refugio: { ico: "⛺", nom: "Refugio" },
+    bomberos: { ico: "🚒", nom: "Bomberos" },
+    policia: { ico: "🚓", nom: "Policía / Guardia Civil" },
+  };
+  function tipoPOI(t) {
+    if (t.emergency === "defibrillator") return "dea";
+    if (t.amenity === "drinking_water" || (t.amenity === "water_point" && t.drinking_water !== "no")) return "agua";
+    if (t.natural === "spring") return "manantial";
+    if (t.amenity === "hospital") return "hospital";
+    if (t.amenity === "clinic" || t.amenity === "doctors" || t.healthcare === "centre") return "salud";
+    if (t.amenity === "pharmacy") return "farmacia";
+    if (t.tourism === "alpine_hut" || t.tourism === "wilderness_hut" || (t.amenity === "shelter" && t.shelter_type !== "public_transport")) return "refugio";
+    if (t.amenity === "fire_station") return "bomberos";
+    if (t.amenity === "police") return "policia";
+    return null;
+  }
+  const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  async function descargarPOIs(b) {
+    const bb = `(${b.getSouth().toFixed(5)},${b.getWest().toFixed(5)},${b.getNorth().toFixed(5)},${b.getEast().toFixed(5)})`;
+    const q = `[out:json][timeout:60];(nwr["emergency"="defibrillator"]${bb};nwr["amenity"~"^(drinking_water|water_point|hospital|clinic|doctors|pharmacy|shelter|fire_station|police)$"]${bb};nwr["healthcare"="centre"]${bb};nwr["natural"="spring"]${bb};nwr["tourism"~"^(alpine_hut|wilderness_hut)$"]${bb};);out center tags;`;
+    let ultimoError = null;
+    for (const url of OVERPASS) {
+      try {
+        const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const j = await r.json();
+        const items = [];
+        (j.elements || []).forEach((e) => {
+          const t = e.tags || {}, k = tipoPOI(t);
+          const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
+          if (!k || lat == null) return;
+          const extra = [t.opening_hours && `Horario: ${t.opening_hours}`, t.phone && `Tel.: ${t.phone}`, t["defibrillator:location"] && `Dónde: ${t["defibrillator:location"]}`, t.indoor === "yes" && "Dentro de un edificio", t.access === "private" && "Acceso privado"].filter(Boolean).join(" · ");
+          items.push({ k, lat, lon, n: t.name || "", x: extra });
+        });
+        return items;
+      } catch (e) { ultimoError = e; }
+    }
+    throw ultimoError || new Error("sin respuesta");
+  }
+
   // ---------------------------------------------------------------- descarga de zonas
   const DESC = { activa: false, cancelar: false };
   async function descargarZona(capa, b, zmax, nombre, progreso) {
@@ -403,6 +454,14 @@
       </section>
 
       <section class="herr">
+        <h2>❤️‍🩹 Desfibriladores, fuentes y hospitales</h2>
+        <p class="desc">Descarga de OpenStreetMap (gratis) los desfibriladores, fuentes de agua potable, manantiales, hospitales, centros de salud, farmacias, refugios, bomberos y policía de la zona visible. Se quedan guardados para verlos sin conexión. Son datos de voluntarios: pueden faltar lugares o estar desactualizados.</p>
+        <button class="btn prim" id="mo-poi">⬇️ Descargar lugares de la zona visible</button>
+        <button class="btn" id="mo-poi-borrar">🗑️ Borrar lugares</button>
+        <p class="desc" id="mo-poi-info"></p>
+      </section>
+
+      <section class="herr">
         <h2>⬇️ Descargar mapas para usar sin internet</h2>
         <p class="desc">Se descarga la zona que ves en pantalla, con el tipo de mapa elegido. Hazlo hoy con wifi: tu barrio y el de la familia a máximo detalle, y la provincia con menos detalle.</p>
         <div class="campos">
@@ -421,7 +480,7 @@
         <ul class="lista-pins" id="mo-zonas"></ul>
         <p class="desc" id="mo-espacio"></p>
       </section>
-      <p class="desc">Mapas del Instituto Geográfico Nacional, licencia CC BY 4.0 (ign.es). Se guardan solo en este dispositivo.</p>`;
+      <p class="desc">Mapas del Instituto Geográfico Nacional, licencia CC BY 4.0 (ign.es). Lugares: © colaboradores de OpenStreetMap, licencia ODbL. Todo se guarda solo en este dispositivo.</p>`;
 
     // --- mapa
     const mapa = L.map("mo-mapa", { zoomControl: true, attributionControl: true, maxZoom: 19, minZoom: 5, worldCopyJump: false }).setView([vista.lat, vista.lon], vista.z);
@@ -450,7 +509,8 @@
           const d = document.createElement("div");
           const yo = ultimaPos ? `<br>${fmtDist(distancia(ultimaPos, p))} · ${Math.round(rumbo(ultimaPos, p))}° ${card(rumbo(ultimaPos, p))}` : "";
           d.innerHTML = `<strong>${esc(p.nombre)}</strong><br><small>${c5(p.lat)}, ${c5(p.lon)}</small>${yo}<br>
-            <button class="btn" data-a="comp">Compartir</button> <button class="btn" data-a="quitar">Quitar</button>`;
+            <button class="btn" data-a="guia">🧭 Guiarme</button> <button class="btn" data-a="comp">Compartir</button> <button class="btn" data-a="quitar">Quitar</button>`;
+          d.querySelector('[data-a="guia"]').onclick = () => { location.hash = "#/brujula/" + i; };
           d.querySelector('[data-a="comp"]').onclick = () => compartirTexto(textoUbicacion(p, p.nombre), p.nombre);
           d.querySelector('[data-a="quitar"]').onclick = () => { if (!confirm(`¿Quitar «${p.nombre}»?`)) return; const ps = LS.get("puntos", []); ps.splice(i, 1); LS.set("puntos", ps); pintarPuntos(); };
           return d;
@@ -464,6 +524,32 @@
       const ps = LS.get("puntos", []); ps.push({ nombre, lat, lon, tipo: TIPOS[tipo] ? tipo : "otro" }); LS.set("puntos", ps); pintarPuntos();
     }
     pintarPuntos();
+
+    // --- lugares útiles guardados
+    const capaPOI = L.layerGroup().addTo(mapa);
+    async function pintarPOIs() {
+      capaPOI.clearLayers();
+      const lotes = await BD.todos("pois").catch(() => []);
+      const vistos = new Set();
+      lotes.forEach((l) => l.items.forEach((p) => {
+        const clave = `${p.k}${p.lat.toFixed(5)}${p.lon.toFixed(5)}`;
+        if (vistos.has(clave) || !POI[p.k]) return; vistos.add(clave);
+        L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "pin-poi", html: `<span>${POI[p.k].ico}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }), title: p.n || POI[p.k].nom })
+          .bindPopup(() => {
+            const d = document.createElement("div");
+            const yo = ultimaPos ? `<br>${fmtDist(distancia(ultimaPos, p))} · ${Math.round(rumbo(ultimaPos, p))}° ${card(rumbo(ultimaPos, p))}` : "";
+            d.innerHTML = `<strong>${POI[p.k].ico} ${esc(p.n || POI[p.k].nom)}</strong><br><small>${POI[p.k].nom}${p.x ? " · " + esc(p.x) : ""}</small>${yo}<br><button class="btn" data-a="guardar">⭐ Guardar en mis puntos</button>`;
+            d.querySelector('[data-a="guardar"]').onclick = () => {
+              const tipo = { dea: "salud", agua: "agua", manantial: "agua", hospital: "salud", salud: "salud", farmacia: "farmacia", refugio: "refugio" }[p.k] || "otro";
+              const ps = LS.get("puntos", []); ps.push({ nombre: p.n || POI[p.k].nom, lat: p.lat, lon: p.lon, tipo }); LS.set("puntos", ps); pintarPuntos(); mapa.closePopup();
+            };
+            return d;
+          }).addTo(capaPOI);
+      }));
+      const n = vistos.size;
+      const el = $("#mo-poi-info"); if (el) el.textContent = n ? `${n} lugares guardados en este dispositivo (${lotes.length} zona${lotes.length > 1 ? "s" : ""}).` : "Aún no has descargado lugares.";
+    }
+    pintarPOIs();
     mapa.on("contextmenu", (e) => nuevoPunto(e.latlng.lat, e.latlng.lng));
     const modoMarcar = (si) => { $("#mo-cruz").hidden = !si; $("#mo-marcar-bar").hidden = !si; };
     $("#mo-marcar").onclick = () => modoMarcar(true);
@@ -611,6 +697,25 @@
       $("#mo-desc").disabled = n > LIMITE_TESELAS || DESC.activa;
     }
     $("#mo-zmax").onchange = calcular;
+    $("#mo-poi").onclick = async () => {
+      if (!navigator.onLine) { alert("Necesitas conexión para descargar los lugares. Después se ven sin internet."); return; }
+      const b = mapa.getBounds();
+      if ((b.getNorth() - b.getSouth()) * (b.getEast() - b.getWest()) > 1.5) { alert("La zona es demasiado grande. Acerca el mapa a tu comarca o ciudad y vuelve a probar."); return; }
+      const bt = $("#mo-poi"); bt.disabled = true; bt.textContent = "Descargando…";
+      try {
+        const items = await descargarPOIs(b);
+        await BD.put("pois", { id: "p" + Date.now(), fecha: Date.now(), items });
+        await pintarPOIs();
+        alert(items.length ? `Guardados ${items.length} lugares de esta zona.` : "No hay lugares registrados en esta zona.");
+      } catch (e) { alert("No se pudo descargar ahora (el servicio gratuito puede estar saturado). Prueba en unos minutos."); }
+      bt.disabled = false; bt.textContent = "⬇️ Descargar lugares de la zona visible";
+    };
+    $("#mo-poi-borrar").onclick = async () => {
+      if (!confirm("¿Borrar todos los lugares descargados?")) return;
+      const ls = await BD.todos("pois").catch(() => []);
+      for (const l of ls) await BD.del("pois", l.id);
+      pintarPOIs();
+    };
     $("#mo-desc").onclick = async () => {
       if (!navigator.onLine) { alert("Necesitas conexión para descargar."); return; }
       const zmax = Math.min(+$("#mo-zmax").value, CAPAS[vista.capa].max);
@@ -653,7 +758,7 @@
   window.SV_VISTAS = Object.assign(window.SV_VISTAS || {}, {
     "mapa-offline": { titulo: "Mapa sin conexión", fn: (main) => vistaMapaOffline(main) },
   });
-  window.SV_MAPA = { leerCoordenadas, leerGPX, gpxRuta, textoUbicacion, GRAB };
+  window.SV_MAPA = { leerCoordenadas, leerGPX, gpxRuta, textoUbicacion, GRAB, distancia, rumbo, card, fmtDist };
   try { GRAB.retomar(); } catch (e) {}
   pintarInsignia();
 })();

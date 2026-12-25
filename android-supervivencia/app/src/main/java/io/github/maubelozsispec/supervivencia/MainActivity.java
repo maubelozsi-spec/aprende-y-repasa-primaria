@@ -5,6 +5,13 @@ import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.speech.tts.TextToSpeech;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -34,6 +41,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /**
  * Envoltorio Android de la guía «Supervivencia». La web completa va dentro del APK
@@ -53,6 +61,11 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> callbackArchivo;
     private GeolocationPermissions.Callback callbackGps;
     private String origenGps;
+    private TextToSpeech voz;
+    private boolean vozLista = false;
+    private SensorManager sensores;
+    private SensorEventListener oyenteBrujula;
+    private volatile float rumbo = -1f;
 
     @Override
     protected void onCreate(Bundle estado) {
@@ -170,6 +183,23 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(req, res, datos);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (voz != null) voz.shutdown();
+        if (sensores != null && oyenteBrujula != null) sensores.unregisterListener(oyenteBrujula);
+        try { ((CameraManager) getSystemService(CAMERA_SERVICE)).setTorchMode(camaraFlash(), false); } catch (Exception ignored) { }
+        super.onDestroy();
+    }
+
+    private String camaraFlash() throws Exception {
+        CameraManager cm = (CameraManager) getSystemService(CAMERA_SERVICE);
+        for (String id : cm.getCameraIdList()) {
+            Boolean f = cm.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+            if (f != null && f) return id;
+        }
+        throw new Exception("sin flash");
     }
 
     @Override
@@ -312,6 +342,73 @@ public class MainActivity extends Activity {
                 if (si) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });
+        }
+
+        /** Flash de la cámara como linterna (no necesita permiso de cámara). */
+        @JavascriptInterface
+        public boolean linterna(boolean encender) {
+            try {
+                ((CameraManager) getSystemService(CAMERA_SERVICE)).setTorchMode(camaraFlash(), encender);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Lee un texto con el motor de voz del móvil (sin internet si la voz está instalada). */
+        @JavascriptInterface
+        public boolean hablar(String texto) {
+            runOnUiThread(() -> {
+                if (voz == null) {
+                    voz = new TextToSpeech(MainActivity.this, estado -> {
+                        vozLista = estado == TextToSpeech.SUCCESS;
+                        if (vozLista) {
+                            voz.setLanguage(new Locale("es", "ES"));
+                            voz.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "sv");
+                        } else aviso("Este móvil no tiene voz instalada");
+                    });
+                } else if (vozLista) {
+                    voz.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "sv");
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public void callar() {
+            runOnUiThread(() -> { if (voz != null) voz.stop(); });
+        }
+
+        /** Brújula con el sensor de orientación del móvil. Devuelve false si no hay sensor. */
+        @JavascriptInterface
+        public boolean brujulaIniciar() {
+            if (sensores == null) sensores = (SensorManager) getSystemService(SENSOR_SERVICE);
+            Sensor rot = sensores.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+            if (rot == null) return false;
+            if (oyenteBrujula == null) {
+                oyenteBrujula = new SensorEventListener() {
+                    final float[] m = new float[9], o = new float[3];
+                    @Override public void onSensorChanged(SensorEvent e) {
+                        SensorManager.getRotationMatrixFromVector(m, e.values);
+                        SensorManager.getOrientation(m, o);
+                        rumbo = (float) ((Math.toDegrees(o[0]) + 360) % 360);
+                    }
+                    @Override public void onAccuracyChanged(Sensor s, int a) { }
+                };
+            }
+            sensores.registerListener(oyenteBrujula, rot, SensorManager.SENSOR_DELAY_UI);
+            return true;
+        }
+
+        @JavascriptInterface
+        public float brujulaRumbo() {
+            return rumbo;
+        }
+
+        @JavascriptInterface
+        public void brujulaDetener() {
+            if (sensores != null && oyenteBrujula != null) sensores.unregisterListener(oyenteBrujula);
+            rumbo = -1f;
         }
 
         @JavascriptInterface
