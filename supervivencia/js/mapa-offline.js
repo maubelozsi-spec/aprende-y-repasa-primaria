@@ -650,7 +650,7 @@
       const rs = (await BD.todos("rutas")).sort((a, b) => b.fecha - a.fecha);
       const ul = $("#mo-rutas"); if (!ul) return;
       ul.innerHTML = rs.length ? rs.map((r) => `<li><span>${r.origen === "recibida" ? "📥" : "🥾"} <strong>${esc(r.nombre)}</strong><br><small>${fmtHora(r.fecha)} · ${fmtDist(r.dist)}${r.dur > 0 ? " · " + fmtDur(r.dur) : ""} · ${r.puntos.length} puntos</small></span>
-        <span><button class="btn" data-ver="${r.id}">Ver</button> <button class="btn" data-comp="${r.id}">Compartir</button> <button class="btn" data-borrar="${r.id}" aria-label="Borrar">🗑️</button></span></li>`).join("")
+        <span><button class="btn" data-ver="${esc(r.id)}">Ver</button> <button class="btn" data-comp="${esc(r.id)}">Compartir</button> <button class="btn" data-borrar="${esc(r.id)}" aria-label="Borrar">🗑️</button></span></li>`).join("")
         : `<li><span class="desc">Sin rutas guardadas.</span></li>`;
       ul.onclick = async (e) => {
         const b = e.target.closest("button"); if (!b) return;
@@ -738,7 +738,7 @@
       const zs = (await BD.todos("zonas")).sort((a, b) => b.fecha - a.fecha);
       const ul = $("#mo-zonas"); if (!ul) return;
       ul.innerHTML = zs.length ? zs.map((z) => `<li><span>🗺️ <strong>${esc(z.nombre)}</strong><br><small>${CAPAS[z.capa] ? CAPAS[z.capa].nombre : z.capa} · ${z.n.toLocaleString("es-ES")} teselas · ${fmtMB(z.bytes)} · ${new Date(z.fecha).toLocaleDateString("es-ES")}${z.completa ? "" : " · incompleta"}</small></span>
-        <span><button class="btn" data-zver="${z.id}">Ver</button> <button class="btn" data-zbor="${z.id}" aria-label="Borrar">🗑️</button></span></li>`).join("")
+        <span><button class="btn" data-zver="${esc(z.id)}">Ver</button> <button class="btn" data-zbor="${esc(z.id)}" aria-label="Borrar">🗑️</button></span></li>`).join("")
         : `<li><span class="desc">Aún no has descargado ninguna zona.</span></li>`;
       ul.onclick = async (e) => {
         const b = e.target.closest("button"); if (!b) return;

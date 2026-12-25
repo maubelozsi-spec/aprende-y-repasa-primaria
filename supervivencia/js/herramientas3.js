@@ -300,11 +300,11 @@
         const [cls, txt] = estado(it);
         return `<li class="${cls}">
           <div><strong>${esc(it.nom)}</strong> · ${esc(String(it.cant))} ${esc(it.uni)}
-          <br><small>${catNom[it.cat] || ""} · ${fmtF(it.cad)}${it.donde ? " · " + esc(it.donde) : ""}${txt ? ` · <b>${txt}</b>` : ""}</small></div>
+          <br><small>${catNom[it.cat] || ""} · ${esc(fmtF(it.cad))}${it.donde ? " · " + esc(it.donde) : ""}${txt ? ` · <b>${txt}</b>` : ""}</small></div>
           <div class="acc">
-            <button class="btn" data-menos="${it.id}" aria-label="Gastar uno">−</button>
-            <button class="btn" data-mas="${it.id}" aria-label="Añadir uno">+</button>
-            <button class="btn" data-quitar="${it.id}" aria-label="Quitar">🗑️</button>
+            <button class="btn" data-menos="${esc(it.id)}" aria-label="Gastar uno">−</button>
+            <button class="btn" data-mas="${esc(it.id)}" aria-label="Añadir uno">+</button>
+            <button class="btn" data-quitar="${esc(it.id)}" aria-label="Quitar">🗑️</button>
           </div></li>`;
       }).join("") : `<li class="vacio">${items.length ? "Nada en este filtro." : "Aún no has apuntado nada. Empieza por el agua, la comida y la medicación."}</li>`;
       document.querySelectorAll("#d-filtros [data-f]").forEach((b) => b.classList.toggle("prim", b.dataset.f === filtro));

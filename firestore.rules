@@ -812,6 +812,10 @@ service cloud.firestore {
     function miIdPublico() {
       return get(/databases/$(database)/documents/students/$(sesionAlumno().code)).data.get("publicId", "");
     }
+    // Opción elegida en un paso: un número pequeño (o nada todavía).
+    function opcionValida(m, k) {
+      return !(k in m) || (m[k] is int && m[k] >= 0 && m[k] <= 9);
+    }
     function textoCorto(m, k, max) {
       return !(k in m) || (m[k] is string && m[k].size() <= max);
     }
@@ -841,6 +845,9 @@ service cloud.firestore {
                         && request.resource.data.paso is int
                         && request.resource.data.paso >= 0 && request.resource.data.paso <= 9
                         && request.resource.data.ch.keys().hasOnly(["0", "1", "2"])
+                        && opcionValida(request.resource.data.ch, "0")
+                        && opcionValida(request.resource.data.ch, "1")
+                        && opcionValida(request.resource.data.ch, "2")
                         && request.resource.data.why.keys().hasOnly(["0", "1", "2"])
                         && request.resource.data.com.keys().hasOnly(["0", "1", "2"])
                         && textoCorto(request.resource.data.why, "0", 1200)
@@ -853,8 +860,12 @@ service cloud.firestore {
     }
 
     match /farChat/{mensajeId} {
+      // El alumnado solo lee el chat de las partidas en las que juega (la
+      // consulta filtra por partidaId), no el de otras partidas del docente.
       allow read: if isOwnerTeacher(resource.data.teacherId)
-                  || (esAlumnoDe(resource.data.teacherId) && resource.data.estado == "visible");
+                  || (esAlumnoDe(resource.data.teacherId)
+                      && resource.data.estado == "visible"
+                      && partidaFaros(resource.data.partidaId).miembros.get(miIdPublico(), "") != "");
       allow create: if esAutor(request.resource.data.autorId)
                     && request.resource.data.keys().hasOnly(["teacherId", "partidaId", "cuadrilla", "autorId", "texto", "estado", "ts"])
                     && request.resource.data.texto is string

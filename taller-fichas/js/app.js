@@ -16,8 +16,53 @@ function docNuevo() {
   return { titulo: 'Ficha de matemáticas', letra: 'normal', curso: 3, centro: '', nombre: true, fecha: true, soluciones: true, verTodos: false, semilla: nuevaSemilla(), version: 'A', secciones: [], miles: '.' };
 }
 
-let doc = (() => { try { return JSON.parse(localStorage.getItem(CLAVE_DOC)) || docNuevo(); } catch { return docNuevo(); } })();
-doc.secciones = doc.secciones.filter((s) => buscarEjercicio(s.tipo));
+// Una ficha que llega de fuera (plantillas importadas de otro docente, o
+// lo guardado en este navegador) se reconstruye campo a campo: solo las
+// claves conocidas, números de verdad y valores de las listas cerradas.
+// Muchos de estos campos se pintan dentro de atributos HTML sin escapar
+// (data-version, class, value...), así que una plantilla manipulada podía
+// ejecutar código en la web, que comparte origen con las apps de Firebase.
+const LETRAS_OK = ['normal', 'grande', 'muy-grande'];
+const MILES_OK = ['.', ' ', ''];
+function numeroEntre(v, def, min, max) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : def;
+}
+function sanearSeccion(s) {
+  const e = buscarEjercicio(s.tipo), base = seccionNueva(s.tipo), opciones = {}, o = (s.opciones && typeof s.opciones === 'object') ? s.opciones : {};
+  e.opciones.forEach((op) => {
+    const v = o[op.id];
+    if (op.tipo === 'txt') opciones[op.id] = typeof v === 'string' ? v.slice(0, 5000) : op.def;
+    else if (op.tipo === 'chk') opciones[op.id] = typeof v === 'boolean' ? v : op.def;
+    else if (op.tipo === 'sel') { const m = op.valores.find(([w]) => String(w) === String(v)); opciones[op.id] = m ? m[0] : op.def; }
+    else opciones[op.id] = numeroEntre(v, op.def, Number.isFinite(op.min) ? op.min : -1e9, Number.isFinite(op.max) ? op.max : 1e9);
+  });
+  return {
+    tipo: s.tipo,
+    enunciado: typeof s.enunciado === 'string' ? s.enunciado.slice(0, 300) : base.enunciado,
+    cantidad: numeroEntre(s.cantidad, base.cantidad, 1, 60),
+    columnas: numeroEntre(s.columnas, base.columnas, 1, 6),
+    banco: !!s.banco, abierta: !!s.abierta, opciones,
+  };
+}
+function sanearDoc(d) {
+  const base = docNuevo(), x = (d && typeof d === 'object') ? d : {};
+  const txt = (v, def) => (typeof v === 'string' ? v.slice(0, 200) : def);
+  const bool = (v, def) => (typeof v === 'boolean' ? v : def);
+  return {
+    titulo: txt(x.titulo, base.titulo), centro: txt(x.centro, ''),
+    letra: LETRAS_OK.includes(x.letra) ? x.letra : 'normal',
+    curso: numeroEntre(x.curso, base.curso, 1, 6),
+    nombre: bool(x.nombre, base.nombre), fecha: bool(x.fecha, base.fecha), soluciones: bool(x.soluciones, base.soluciones),
+    verTodos: bool(x.verTodos, false), todas: bool(x.todas, false),
+    semilla: numeroEntre(x.semilla, base.semilla, 0, 999999999),
+    version: ['A', 'B', 'C', 'D'].includes(x.version) ? x.version : 'A',
+    miles: MILES_OK.includes(x.miles) ? x.miles : '.',
+    secciones: (Array.isArray(x.secciones) ? x.secciones : []).filter((s) => s && buscarEjercicio(s.tipo)).slice(0, 40).map(sanearSeccion),
+  };
+}
+
+let doc = (() => { try { return sanearDoc(JSON.parse(localStorage.getItem(CLAVE_DOC))); } catch { return docNuevo(); } })();
 const guardar = () => localStorage.setItem(CLAVE_DOC, JSON.stringify(doc));
 
 // ---------- Fichas de ejemplo por curso ----------
@@ -172,7 +217,7 @@ document.addEventListener('click', (ev) => {
     if (b.dataset.accion === 'borrar') L.splice(i, 1);
     cambio(true);
   }
-  if (b.dataset.plantilla) { doc = { ...docNuevo(), ...JSON.parse(JSON.stringify(leerPlantillas()[b.dataset.plantilla])) }; cambio(true); }
+  if (b.dataset.plantilla) { doc = sanearDoc(leerPlantillas()[b.dataset.plantilla]); cambio(true); }
   if (b.dataset.borrarPlantilla && confirm(`¿Borrar la plantilla «${b.dataset.borrarPlantilla}»?`)) {
     const p = leerPlantillas(); delete p[b.dataset.borrarPlantilla]; localStorage.setItem(CLAVE_PLANTILLAS, JSON.stringify(p)); pintarPlantillas();
   }
@@ -210,8 +255,10 @@ $('#importar').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const datos = JSON.parse(await f.text());
-    if (datos.app !== 'taller-fichas' || typeof datos.plantillas !== 'object') throw new Error();
-    localStorage.setItem(CLAVE_PLANTILLAS, JSON.stringify({ ...leerPlantillas(), ...datos.plantillas }));
+    if (datos.app !== 'taller-fichas' || !datos.plantillas || typeof datos.plantillas !== 'object') throw new Error();
+    const limpias = {};
+    Object.keys(datos.plantillas).slice(0, 200).forEach((n) => { limpias[String(n).slice(0, 80)] = sanearDoc(datos.plantillas[n]); });
+    localStorage.setItem(CLAVE_PLANTILLAS, JSON.stringify({ ...leerPlantillas(), ...limpias }));
     pintarPlantillas(); alert(`Importadas ${Object.keys(datos.plantillas).length} plantillas.`);
   } catch { alert('Ese archivo no es una copia de plantillas de esta aplicación.'); }
   e.target.value = '';
