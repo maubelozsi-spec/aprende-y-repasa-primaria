@@ -3759,3 +3759,21 @@ table.rules-table.ro-lugares th, table.rules-table.ro-lugares td { text-align: c
 /* Siglas */
 .sg-ini { color: var(--color-rose); font-size: 1.15em; }
 .or-chip small { color: var(--text-soft); margin-left: 4px; }
+
+/* Análisis morfológico */
+.mf-leyenda { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 12px; }
+.mf-frase { line-height: 2.2; }
+.mf-chip { font: inherit; font-weight: 700; border: 2px solid transparent; border-radius: 8px; padding: 1px 6px; cursor: pointer; }
+.mf-leyenda .mf-chip { font-size: 0.85rem; cursor: default; }
+.mf-chip.active { border-color: var(--text); }
+.mf-c-S { background: var(--color-indigo-tint); color: var(--color-indigo); }
+.mf-c-A { background: var(--color-teal-tint); color: var(--color-teal); }
+.mf-c-D { background: var(--color-amber-tint); color: var(--color-amber); }
+.mf-c-Pr { background: var(--color-plum-tint); color: var(--color-plum); }
+.mf-c-V { background: var(--color-rose-tint); color: var(--color-rose); }
+.mf-c-R { background: var(--color-sky-tint); color: var(--color-sky); }
+.mf-c-P { background: var(--color-orange-tint); color: var(--color-orange); }
+.mf-c-C { background: var(--color-success-tint); color: var(--color-success); }
+.mf-c-I { background: var(--color-error-tint); color: var(--color-error); }
+.mf-largas { flex-direction: column; align-items: stretch; }
+.mf-largas .syllable-chip { font-size: 16px; white-space: normal; text-align: left; }
