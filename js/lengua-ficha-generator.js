@@ -39,12 +39,13 @@ function lenguaResolveOptions(mode, entry, correct) {
 // defaultMode puede ser una lista de modos (p. ej. ["identificar",
 // "completar"]): la ficha los mezcla, repartiendo las preguntas a partes
 // iguales y en ese orden, de más fácil a más difícil.
-function lenguaModeKeysFor(config, dificultad) {
+// porCurso permite otro reparto para 6º (p. ej. { 6: ["funcion", "analisis"] }).
+function lenguaModeKeysFor(config, dificultad, curso) {
   // En Lengua la discalculia no reduce el contenido: solo la ACS.
   const easyOnly = dificultad === "acs";
   if (easyOnly) return [config.easyMode];
   if (dificultad === "altas") return [config.altasMode];
-  const def = config.defaultMode || config.easyMode;
+  const def = (curso && config.porCurso && config.porCurso[curso]) || config.defaultMode || config.easyMode;
   return Array.isArray(def) ? def : [def];
 }
 
@@ -70,8 +71,8 @@ function lenguaBuildProblem(mode, entry, dificultad) {
   return problem;
 }
 
-function lenguaPickProblems(config, dificultad, count) {
-  const modeKeys = lenguaModeKeysFor(config, dificultad);
+function lenguaPickProblems(config, dificultad, count, curso) {
+  const modeKeys = lenguaModeKeysFor(config, dificultad, curso);
   const problems = [];
   modeKeys.forEach((key, k) => {
     // Con 5 preguntas y dos modos: 3 del primero y 2 del segundo.
@@ -243,7 +244,7 @@ function generarFichaYSoluciones(topicId, curso, count, dificultad = "none", opt
   const topic = LENGUA_FICHA_CONFIG[topicId];
   if (!topic) throw new Error("Tema no encontrado: " + topicId);
 
-  const problems = lenguaPickProblems(topic, dificultad, count);
+  const problems = lenguaPickProblems(topic, dificultad, count, Number(curso));
   const fecha = lenguaTodayEs();
 
   const fichaParagraphs = buildLenguaFichaDocument({ topic, curso, fecha, problems, dificultad, showSolutions: false });
