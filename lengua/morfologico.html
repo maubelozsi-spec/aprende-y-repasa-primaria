@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -29,7 +29,7 @@
       <header class="content-header">
         <p class="eyebrow">Lengua</p>
         <h1>Análisis morfológico</h1>
-        <p class="content-subtitle">Las categorías gramaticales: sustantivo, adjetivo, determinante, pronombre, verbo, adverbio, preposición y conjunción.</p>
+        <p class="content-subtitle">Las clases de palabras y sus rasgos: sustantivo, adjetivo, determinante, pronombre, verbo, adverbio, preposición, conjunción e interjección.</p>
       </header>
       <div class="ficha-download">
         <div class="ficha-download-icon">📄</div>
@@ -51,6 +51,7 @@
 
       <div class="tabs">
         <button class="tab-btn active" data-tab="teoria">Teoría</button>
+        <button class="tab-btn" data-tab="explora">Explora</button>
         <button class="tab-btn" data-tab="practica">Práctica</button>
       </div>
 
@@ -58,54 +59,84 @@
       <section id="tab-teoria" class="tab-panel active theory">
 
         <h2>¿Qué es el análisis morfológico?</h2>
-        <p>Analizar morfológicamente una palabra es decir a qué <strong>categoría gramatical</strong> (o "clase de palabra") pertenece dentro de una oración: si es un sustantivo, un adjetivo, un verbo...</p>
+        <p>Analizar morfológicamente una palabra es decir a qué <strong>clase de palabra</strong> (o categoría gramatical) pertenece dentro de la oración y cuáles son sus <strong>rasgos</strong>: género, número, persona, tiempo... Hay palabras que <strong>cambian de forma</strong> (variables: sustantivo, adjetivo, determinante, pronombre y verbo) y otras que <strong>nunca cambian</strong> (invariables: adverbio, preposición, conjunción e interjección).</p>
 
-        <h2>Sustantivo</h2>
-        <p>Nombra personas, animales, cosas o ideas. Tiene género (masculino/femenino) y número (singular/plural).</p>
-        <p class="examples"><strong>Ejemplos:</strong> perro, casa, parque, alegría, María</p>
+        <h2>Sustantivo (o nombre)</h2>
+        <p>Nombra personas, animales, cosas, lugares, ideas o sentimientos. Tiene <strong>género</strong> (masculino o femenino) y <strong>número</strong> (singular o plural).</p>
+        <div class="rule-box aguda">
+          <h4>Clases de sustantivos</h4>
+          <p><strong>Común:</strong> nombra a cualquier ser de su clase (perro, ciudad). <strong>Propio:</strong> nombra a uno concreto y va con mayúscula (Lucía, Granada).</p>
+          <p><strong>Concreto:</strong> se puede ver o tocar (mesa). <strong>Abstracto:</strong> nombra ideas o sentimientos (alegría).</p>
+          <p><strong>Individual:</strong> un solo ser (oveja). <strong>Colectivo:</strong> en singular nombra un grupo (rebaño, equipo, familia).</p>
+        </div>
+        <p class="examples"><strong>Se analiza así:</strong> perros → sustantivo común, masculino, plural.</p>
 
         <h2>Adjetivo</h2>
-        <p>Acompaña al sustantivo y expresa una cualidad. Concuerda en género y número con el sustantivo al que se refiere.</p>
-        <p class="examples"><strong>Ejemplos:</strong> pequeño, azul, interesante, amable</p>
+        <p>Dice cómo es el sustantivo al que acompaña. Concuerda con él en género y número: <em>casa antigua, casas antiguas</em>.</p>
+        <div class="rule-box llana">
+          <h4>Grados del adjetivo</h4>
+          <p><strong>Positivo:</strong> grande. <strong>Comparativo:</strong> más grande que, tan grande como, menos grande que. <strong>Superlativo:</strong> grandísimo, muy grande.</p>
+        </div>
+        <p class="examples"><strong>Se analiza así:</strong> antigua → adjetivo, femenino, singular.</p>
 
         <h2>Determinante</h2>
-        <p>Va delante del sustantivo y lo concreta. Hay varios tipos:</p>
-        <div class="rule-box aguda">
+        <p>Va <strong>delante del sustantivo</strong> y lo presenta o lo concreta. Concuerda con él en género y número.</p>
+        <div class="rule-box esdrujula">
           <h4>Tipos de determinante</h4>
-          <p><strong>Artículos:</strong> el, la, los, las, un, una, unos, unas.</p>
-          <p><strong>Demostrativos:</strong> este, ese, aquel, esta, aquella...</p>
-          <p><strong>Posesivos:</strong> mi, tu, su, nuestro...</p>
-          <p><strong>Numerales:</strong> dos, primero, tercero...</p>
-          <p><strong>Indefinidos:</strong> algunos, muchos, todos, varios...</p>
+          <p><strong>Artículos:</strong> determinados (el, la, los, las) e indeterminados (un, una, unos, unas).</p>
+          <p><strong>Demostrativos:</strong> este, ese, aquel, esta, esa, aquella... (cerca o lejos).</p>
+          <p><strong>Posesivos:</strong> mi, tu, su, nuestro, vuestro... (de quién es).</p>
+          <p><strong>Numerales:</strong> cardinales (dos, tres) y ordinales (primero, segundo).</p>
+          <p><strong>Indefinidos:</strong> algún, mucho, poco, todos, varios, cada, otro...</p>
+          <p><strong>Interrogativos y exclamativos:</strong> ¿qué...?, ¿cuántos...?, ¡qué...!</p>
         </div>
+        <p class="examples"><strong>Se analiza así:</strong> aquella → determinante demostrativo, femenino, singular.</p>
 
         <h2>Pronombre</h2>
-        <p>Sustituye a un sustantivo que ya conocemos o que no hace falta nombrar.</p>
-        <p class="examples"><strong>Ejemplos:</strong> yo, tú, él, nosotros, este (sin sustantivo detrás), alguien</p>
+        <p>Ocupa el lugar de un sustantivo que ya conocemos o que no hace falta nombrar. Los <strong>personales</strong> indican la persona gramatical:</p>
+        <table class="rules-table">
+          <tr><th>Persona</th><th>Singular</th><th>Plural</th></tr>
+          <tr><td>1ª (quien habla)</td><td>yo, me, mí, conmigo</td><td>nosotros, nosotras, nos</td></tr>
+          <tr><td>2ª (a quien se habla)</td><td>tú, te, ti, contigo</td><td>vosotros, vosotras, os</td></tr>
+          <tr><td>3ª (de quien se habla)</td><td>él, ella, lo, la, le</td><td>ellos, ellas, los, las, les</td></tr>
+        </table>
+        <div class="tip-box">
+          <strong>¿Determinante o pronombre?</strong> Si va delante de un sustantivo, es determinante: <em>Este libro es mío</em>. Si va solo, ocupando su lugar, es pronombre: <em>Este es mío</em>. Lo mismo con <em>aquellos, algunos, muchos</em>...
+        </div>
+        <p class="examples"><strong>Se analiza así:</strong> nosotros → pronombre personal, 1ª persona del plural.</p>
 
         <h2>Verbo</h2>
-        <p>Expresa una acción, un estado o un proceso. Cambia de forma según la persona, el número, el tiempo y el modo.</p>
-        <p class="examples"><strong>Ejemplos:</strong> corre, estudia, es, ayudó, iremos</p>
+        <p>Expresa una acción, un estado o un proceso. Cambia de forma según:</p>
+        <div class="rule-box diptongo">
+          <h4>Rasgos del verbo</h4>
+          <p><strong>Persona y número:</strong> yo corro (1ª singular), tú corres (2ª singular), él corre (3ª singular), nosotros corremos, vosotros corréis, ellos corren.</p>
+          <p><strong>Tiempo:</strong> presente (canto), pretérito perfecto simple (canté), pretérito imperfecto (cantaba), futuro simple (cantaré), condicional simple (cantaría), pretérito perfecto compuesto (he cantado)...</p>
+          <p><strong>Modo:</strong> indicativo (hechos: vienes), subjuntivo (deseos o dudas: quizás venga), imperativo (órdenes: ven).</p>
+          <p><strong>Conjugación:</strong> 1ª si el infinitivo acaba en -ar, 2ª en -er y 3ª en -ir.</p>
+        </div>
+        <p class="examples"><strong>Se analiza así:</strong> corremos → verbo correr, 1ª persona del plural, presente de indicativo, 2ª conjugación.</p>
 
         <h2>Adverbio</h2>
-        <p>Modifica al verbo, al adjetivo o a otro adverbio. No cambia de forma (no tiene género ni número).</p>
-        <div class="rule-box llana">
+        <p>Dice cómo, cuándo, dónde o cuánto. Acompaña al verbo, al adjetivo o a otro adverbio y <strong>nunca cambia de forma</strong>. Muchos de modo acaban en <em>-mente</em> (lentamente).</p>
+        <div class="rule-box hiato">
           <h4>Tipos de adverbio</h4>
-          <p><strong>Lugar:</strong> aquí, allí, cerca · <strong>Tiempo:</strong> hoy, ayer, pronto, tarde</p>
-          <p><strong>Modo:</strong> bien, mal, despacio, rápido · <strong>Cantidad:</strong> mucho, poco, muy</p>
-          <p><strong>Afirmación:</strong> sí, también · <strong>Negación:</strong> no, nunca · <strong>Duda:</strong> quizás, acaso</p>
+          <p><strong>Lugar:</strong> aquí, allí, cerca, lejos · <strong>Tiempo:</strong> hoy, ayer, mañana, pronto, tarde, siempre</p>
+          <p><strong>Modo:</strong> bien, mal, deprisa, despacio, lentamente · <strong>Cantidad:</strong> mucho, poco, muy, tan, bastante</p>
+          <p><strong>Afirmación:</strong> sí, también · <strong>Negación:</strong> no, nunca, tampoco · <strong>Duda:</strong> quizás, acaso</p>
         </div>
+        <p class="examples"><strong>Se analiza así:</strong> deprisa → adverbio de modo.</p>
 
         <h2>Preposición</h2>
-        <p>Relaciona dos palabras o grupos de palabras dentro de la oración. No cambia de forma.</p>
-        <p class="examples"><strong>Ejemplos:</strong> a, de, en, con, por, para, sin</p>
+        <p>Une palabras y no cambia de forma: a, ante, bajo, con, contra, de, desde, durante, en, entre, hacia, hasta, mediante, para, por, según, sin, sobre, tras.</p>
 
         <h2>Conjunción</h2>
-        <p>Une palabras u oraciones.</p>
-        <p class="examples"><strong>Ejemplos:</strong> y, o, pero, porque, si</p>
+        <p>Une palabras u oraciones y no cambia de forma: y, e, ni, o, u, pero, si, porque, como, aunque...</p>
+
+        <h2>Interjección</h2>
+        <p>Expresa una emoción, llama o saluda. Suele ir sola, entre signos de exclamación: ¡ay!, ¡hola!, ¡uf!, ¡bravo!</p>
 
         <div class="tip-box">
-          <strong>Truco:</strong> para averiguar la categoría de una palabra, fíjate en su función dentro de la frase: ¿nombra algo? (sustantivo) ¿acompaña a un sustantivo? (adjetivo o determinante) ¿expresa una acción? (verbo) ¿modifica al verbo? (adverbio)...
+          <strong>Cuidado:</strong> la misma palabra puede ser de clases distintas según la frase. <em>Llegó <strong>tarde</strong></em> (adverbio: ¿cuándo?) · <em>Cada <strong>tarde</strong> come fruta</em> (sustantivo: lleva determinante). Por eso siempre se analiza dentro de la oración.
         </div>
 
         <p style="text-align:center; margin-top:32px;">
@@ -115,41 +146,55 @@
         <div class="difficulty-box" id="difficulty-box"></div>
       </section>
 
+      <!-- ================= EXPLORA ================= -->
+      <section id="tab-explora" class="tab-panel">
+        <div class="md-explore-card" id="mf-explora">
+          <h2>Analizador de frases</h2>
+          <p class="md-explore-intro">Cada palabra tiene el color de su clase. Pulsa una palabra para ver su análisis morfológico completo.</p>
+          <div class="mf-leyenda" id="mf-leyenda"></div>
+          <div class="sentence-display mf-frase" id="mf-frase"></div>
+          <div class="md-msg ok" id="mf-detalle" aria-live="polite"></div>
+          <div class="md-controls">
+            <button type="button" class="btn btn-secondary" id="mf-otra">Otra frase</button>
+          </div>
+        </div>
+        <p style="text-align:center; margin-top:32px;">
+          <button class="btn btn-primary" id="go-to-practice-2">Ir a practicar</button>
+        </p>
+      </section>
+
       <!-- ================= PRÁCTICA ================= -->
       <section id="tab-practica" class="tab-panel">
         <div class="game-card" id="practica-morfologico">
 
           <div class="game-score">
-            <div class="game-stat ok">
-              <span class="game-stat-value" id="score-ok">0</span>
-              <span class="game-stat-label">Aciertos</span>
-            </div>
-            <div class="game-stat ko">
-              <span class="game-stat-value" id="score-ko">0</span>
-              <span class="game-stat-label">Fallos</span>
-            </div>
+            <div class="game-stat ok"><span class="game-stat-value" id="score-ok">0</span><span class="game-stat-label">Aciertos</span></div>
+            <div class="game-stat ko"><span class="game-stat-value" id="score-ko">0</span><span class="game-stat-label">Fallos</span></div>
           </div>
 
-          <div class="game-step-label">Identifica la categoría gramatical</div>
-          <p class="instructions" id="instructions">¿Qué categoría gramatical es la palabra subrayada?</p>
-          <div class="sentence-display" id="sentence-display"></div>
-
-          <div class="syllable-row" id="category-buttons">
-            <button class="syllable-chip" data-cat="sustantivo">Sustantivo</button>
-            <button class="syllable-chip" data-cat="adjetivo">Adjetivo</button>
-            <button class="syllable-chip" data-cat="determinante">Determinante</button>
-            <button class="syllable-chip" data-cat="pronombre">Pronombre</button>
-            <button class="syllable-chip" data-cat="verbo">Verbo</button>
-            <button class="syllable-chip" data-cat="adverbio">Adverbio</button>
-            <button class="syllable-chip" data-cat="preposicion">Preposición</button>
-            <button class="syllable-chip" data-cat="conjuncion">Conjunción</button>
+          <div class="game-step-label">Elige qué quieres practicar</div>
+          <div class="choice-row" id="mode-picker">
+            <button class="btn btn-secondary active" data-mode="categoria">Clase de palabra</button>
+            <button class="btn btn-secondary" data-mode="rasgos">Género, número y tipo</button>
+            <button class="btn btn-secondary" data-mode="verbo">El verbo</button>
+            <button class="btn btn-secondary" data-mode="analisis">Análisis completo</button>
+            <button class="btn btn-secondary" data-mode="mezcla">Mezcla</button>
           </div>
 
-          <!-- Feedback final -->
+          <p class="instructions" id="instructions"></p>
+          <div class="sentence-display" id="word-display"></div>
+
+          <div class="syllable-row" id="answer-buttons"></div>
+
+          <div class="actions-row">
+            <button type="button" class="btn btn-secondary" id="hint-btn">Pista</button>
+          </div>
+          <div class="md-hint" id="hint-box" aria-live="polite"></div>
+
           <div id="feedback" class="feedback-box"></div>
 
           <div class="actions-row">
-            <button class="btn btn-success" id="next-word" style="display:none;">Siguiente palabra</button>
+            <button class="btn btn-success" id="next-word" style="display:none;">Siguiente</button>
           </div>
         </div>
       </section>
