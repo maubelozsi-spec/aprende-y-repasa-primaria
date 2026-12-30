@@ -3781,3 +3781,6 @@ table.rules-table.ro-lugares th, table.rules-table.ro-lugares td { text-align: c
 /* Sintagmas */
 .sg-crecer p { margin: 4px 0; }
 .sg-crecer .sg-paso-viejo { opacity: 0.45; font-size: 0.85em; }
+
+/* Sustantivo y pronombre */
+.sp-palabra { margin: 0 0 8px; font-size: 1.6rem; color: var(--color-indigo); }

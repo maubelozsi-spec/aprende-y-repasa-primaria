@@ -83,7 +83,7 @@ const ERRORES_SIGLAS = [
 
 const NIVELES_SIGLAS = { acs: ["base"], normal: ["base", "normal"], altas: ["base", "normal", "altas"] };
 const TIPOS = ["Sigla", "Abreviatura", "Símbolo"];
-const cap = (t) => t[0].toUpperCase() + t.slice(1);
+const capSA = (t) => t[0].toUpperCase() + t.slice(1);
 
 function porQueTipo(e) {
   if (e.tipo === "sigla") return `${e.forma} es una sigla de «${e.significado}»: se forma con las iniciales, en mayúsculas y sin puntos${e.palabra ? ". Como se lee como una palabra, también se llama acrónimo" : ""}.`;
@@ -99,7 +99,7 @@ function genTipo(niveles, conSimbolos) {
     display: e.forma,
     options: conSimbolos ? TIPOS : TIPOS.slice(0, 2),
     keepOrder: true,
-    correct: cap(e.tipo),
+    correct: capSA(e.tipo),
     hint: "Sigla: varias mayúsculas, sin puntos. Abreviatura: una palabra recortada con punto. Símbolo: sin punto, como en las medidas (km, kg) o el euro (€).",
     explain: porQueTipo(e),
   };
@@ -108,13 +108,13 @@ function genTipo(niveles, conSimbolos) {
 function genSignificado(niveles) {
   const e = pick(BANCO_SIGLAS.filter((x) => niveles.includes(x.nivel)));
   // Distractores del mismo tipo, para que no se descarten por la forma.
-  const otros = shuffle(BANCO_SIGLAS.filter((x) => x.tipo === e.tipo && x.significado !== e.significado)).slice(0, 3).map((x) => cap(x.significado));
+  const otros = shuffle(BANCO_SIGLAS.filter((x) => x.tipo === e.tipo && x.significado !== e.significado)).slice(0, 3).map((x) => capSA(x.significado));
   return {
     instruction: "¿Qué significa?",
     display: e.forma,
-    options: shuffle([cap(e.significado), ...otros]),
+    options: shuffle([capSA(e.significado), ...otros]),
     keepOrder: true,
-    correct: cap(e.significado),
+    correct: capSA(e.significado),
     hint: e.tipo === "sigla" ? "Cada letra es la inicial de una palabra importante." : "Piensa en qué palabra empieza así.",
     explain: porQueTipo(e),
   };
@@ -387,7 +387,7 @@ const fichaPoolSiglas = (niveles, conSimbolos) => BANCO_SIGLAS.filter((e) => niv
 }));
 const fichaPoolErrores = (niveles) => ERRORES_SIGLAS.filter((e) => niveles.includes(e.nivel)).map((e) => {
   const ab = Math.random() < 0.5 ? [e.bien, e.mal] : [e.mal, e.bien];
-  return { pregunta: `¿Cuál está bien escrita? Corrige la otra. a) ${ab[0]}   b) ${ab[1]}`, respuesta: `${ab[0] === e.bien ? "a" : "b"}) ${e.bien} ${cap(e.explica)}.`, opciones: ["a", "b"] };
+  return { pregunta: `¿Cuál está bien escrita? Corrige la otra. a) ${ab[0]}   b) ${ab[1]}`, respuesta: `${ab[0] === e.bien ? "a" : "b"}) ${e.bien} ${capSA(e.explica)}.`, opciones: ["a", "b"] };
 });
 const fichaModoSiglas = (pool) => ({ pool, field: "respuesta", question: (e) => e.pregunta, selfContained: true, answerFn: (e) => sinHtml(e.respuesta), optionsFn: (e) => e.opciones });
 
