@@ -9,7 +9,7 @@
 // instalados (no hay proceso de build que lo haga automáticamente).
 // ============================================================
 
-const CACHE_NAME = "ar-cache-v96";
+const CACHE_NAME = "ar-cache-v97";
 const APP_SHELL = [
   "./",
   "index.html",
