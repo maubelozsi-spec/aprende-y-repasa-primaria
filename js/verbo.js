@@ -1,164 +1,129 @@
 // ============================================================
-// El verbo: banco de datos + lógica del quiz
+// El verbo: motor de conjugación regular + lógica del quiz
 // ============================================================
 
-const FORMAS_ENTRIES = [
-  { word: "cantar", forma: "Infinitivo" },
-  { word: "comer", forma: "Infinitivo" },
-  { word: "vivir", forma: "Infinitivo" },
-  { word: "saltar", forma: "Infinitivo" },
-  { word: "cantando", forma: "Gerundio" },
-  { word: "comiendo", forma: "Gerundio" },
-  { word: "viviendo", forma: "Gerundio" },
-  { word: "jugando", forma: "Gerundio" },
-  { word: "cantado", forma: "Participio" },
-  { word: "comido", forma: "Participio" },
-  { word: "vivido", forma: "Participio" },
-  { word: "roto", forma: "Participio" },
-  { word: "canto", forma: "Forma personal" },
-  { word: "comes", forma: "Forma personal" },
-  { word: "vivimos", forma: "Forma personal" },
-  { word: "cantaremos", forma: "Forma personal" },
-  { word: "comían", forma: "Forma personal" },
+// ------------------------------------------------------------
+// Verbos regulares sin cambios ortográficos en ningún tiempo
+// (sin -car/-gar/-zar, -cer/-ger, diptongos ni participios irregulares)
+// ------------------------------------------------------------
+const VERBOS_VB = [
+  "cantar", "bailar", "saltar", "pintar", "nadar", "hablar", "mirar", "estudiar",
+  "comer", "beber", "correr", "aprender", "vender", "temer",
+  "vivir", "partir", "subir", "recibir", "decidir", "permitir",
 ];
+const ACS_VERBOS_VB = ["cantar", "bailar", "saltar", "nadar", "comer", "beber", "correr", "vivir", "subir", "partir"];
 
-const CONJUGACION_ENTRIES = [
-  { word: "cantar", conjugacion: "1ª conjugación" },
-  { word: "saltar", conjugacion: "1ª conjugación" },
-  { word: "jugar", conjugacion: "1ª conjugación" },
-  { word: "estudiar", conjugacion: "1ª conjugación" },
-  { word: "comer", conjugacion: "2ª conjugación" },
-  { word: "beber", conjugacion: "2ª conjugación" },
-  { word: "temer", conjugacion: "2ª conjugación" },
-  { word: "correr", conjugacion: "2ª conjugación" },
-  { word: "vivir", conjugacion: "3ª conjugación" },
-  { word: "partir", conjugacion: "3ª conjugación" },
-  { word: "dormir", conjugacion: "3ª conjugación" },
-  { word: "escribir", conjugacion: "3ª conjugación" },
-];
+const PERSONAS_VB = ["1s", "2s", "3s", "1p", "2p", "3p"];
+const PRONOMBRE_VB = { "1s": "yo", "2s": "tú", "3s": "él/ella", "1p": "nosotros/as", "2p": "vosotros/as", "3p": "ellos/ellas" };
+const PERSONA_NOMBRE_VB = { "1s": "1.ª persona del singular", "2s": "2.ª persona del singular", "3s": "3.ª persona del singular", "1p": "1.ª persona del plural", "2p": "2.ª persona del plural", "3p": "3.ª persona del plural" };
 
-const PERSONA_OPTIONS = [
-  "1ª persona singular",
-  "2ª persona singular",
-  "3ª persona singular",
-  "1ª persona plural",
-  "2ª persona plural",
-  "3ª persona plural",
-];
+const HABER_VB = {
+  presente: ["he", "has", "ha", "hemos", "habéis", "han"],
+  pimperf: ["había", "habías", "había", "habíamos", "habíais", "habían"],
+  futuro: ["habré", "habrás", "habrá", "habremos", "habréis", "habrán"],
+  condicional: ["habría", "habrías", "habría", "habríamos", "habríais", "habrían"],
+};
 
-const PERSONA_ENTRIES = [
-  { word: "canto", label: "1ª persona singular" },
-  { word: "cantas", label: "2ª persona singular" },
-  { word: "canta", label: "3ª persona singular" },
-  { word: "cantamos", label: "1ª persona plural" },
-  { word: "cantáis", label: "2ª persona plural" },
-  { word: "cantan", label: "3ª persona plural" },
-  { word: "como", label: "1ª persona singular" },
-  { word: "comes", label: "2ª persona singular" },
-  { word: "come", label: "3ª persona singular" },
-  { word: "comemos", label: "1ª persona plural" },
-  { word: "coméis", label: "2ª persona plural" },
-  { word: "comen", label: "3ª persona plural" },
-];
+// nombre, modo, simple/compuesto, tiempo (presente/pasado/futuro) y nivel
+const TIEMPOS_VB = {
+  presente: { nombre: "presente", modo: "indicativo", simple: true, momento: "Presente", nivel: "acs" },
+  ppsimple: { nombre: "pretérito perfecto simple", modo: "indicativo", simple: true, momento: "Pasado", nivel: "acs" },
+  futuro: { nombre: "futuro simple", modo: "indicativo", simple: true, momento: "Futuro", nivel: "acs" },
+  pimperf: { nombre: "pretérito imperfecto", modo: "indicativo", simple: true, momento: "Pasado", nivel: "normal" },
+  condicional: { nombre: "condicional simple", modo: "indicativo", simple: true, momento: "Futuro", nivel: "normal" },
+  ppcomp: { nombre: "pretérito perfecto compuesto", modo: "indicativo", simple: false, momento: "Pasado", nivel: "normal", aux: "presente" },
+  plusc: { nombre: "pretérito pluscuamperfecto", modo: "indicativo", simple: false, momento: "Pasado", nivel: "normal", aux: "pimperf" },
+  futcomp: { nombre: "futuro compuesto", modo: "indicativo", simple: false, momento: "Futuro", nivel: "normal", aux: "futuro" },
+  condcomp: { nombre: "condicional compuesto", modo: "indicativo", simple: false, momento: "Futuro", nivel: "altas", aux: "condicional" },
+  spres: { nombre: "presente", modo: "subjuntivo", simple: true, momento: "Presente", nivel: "normal" },
+  simperf: { nombre: "pretérito imperfecto", modo: "subjuntivo", simple: true, momento: "Pasado", nivel: "altas" },
+  imper: { nombre: "imperativo", modo: "imperativo", simple: true, momento: "Presente", nivel: "normal" },
+};
+const NIVELES_VB = { acs: ["acs"], normal: ["acs", "normal"], altas: ["acs", "normal", "altas"] };
+const tiemposNivelVB = (nivel) => Object.keys(TIEMPOS_VB).filter((t) => NIVELES_VB[nivel].includes(TIEMPOS_VB[t].nivel));
+const nombreTiempoVB = (t) => (t === "imper" ? "imperativo" : `${TIEMPOS_VB[t].nombre} de ${TIEMPOS_VB[t].modo}`);
+const capVB = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const CONJUGAR_VERBOS = [
-  { infinitivo: "cantar", terminacion: "ar" },
-  { infinitivo: "saltar", terminacion: "ar" },
-  { infinitivo: "estudiar", terminacion: "ar" },
-  { infinitivo: "bailar", terminacion: "ar" },
-  { infinitivo: "comer", terminacion: "er" },
-  { infinitivo: "beber", terminacion: "er" },
-  { infinitivo: "correr", terminacion: "er" },
-  { infinitivo: "aprender", terminacion: "er" },
-  { infinitivo: "vivir", terminacion: "ir" },
-  { infinitivo: "escribir", terminacion: "ir" },
-  { infinitivo: "partir", terminacion: "ir" },
-  { infinitivo: "abrir", terminacion: "ir" },
-];
-
-const TENSES = [
-  { key: "presente", label: "presente" },
-  { key: "preteritoPerfectoSimple", label: "pretérito perfecto simple" },
-  { key: "preteritoImperfecto", label: "pretérito imperfecto" },
-  { key: "futuro", label: "futuro" },
-  { key: "condicional", label: "condicional" },
-];
-
-const PERSONS = [
-  { key: "1s", label: "yo" },
-  { key: "2s", label: "tú" },
-  { key: "3s", label: "él/ella" },
-  { key: "1p", label: "nosotros/as" },
-  { key: "2p", label: "vosotros/as" },
-  { key: "3p", label: "ellos/ellas" },
-];
-
-const TENSE_ENDINGS = {
+const DESIN_VB = {
   presente: { ar: ["o", "as", "a", "amos", "áis", "an"], er: ["o", "es", "e", "emos", "éis", "en"], ir: ["o", "es", "e", "imos", "ís", "en"] },
-  preteritoPerfectoSimple: { ar: ["é", "aste", "ó", "amos", "asteis", "aron"], er: ["í", "iste", "ió", "imos", "isteis", "ieron"], ir: ["í", "iste", "ió", "imos", "isteis", "ieron"] },
-  preteritoImperfecto: { ar: ["aba", "abas", "aba", "ábamos", "abais", "aban"], er: ["ía", "ías", "ía", "íamos", "íais", "ían"], ir: ["ía", "ías", "ía", "íamos", "íais", "ían"] },
+  ppsimple: { ar: ["é", "aste", "ó", "amos", "asteis", "aron"], er: ["í", "iste", "ió", "imos", "isteis", "ieron"], ir: ["í", "iste", "ió", "imos", "isteis", "ieron"] },
+  pimperf: { ar: ["aba", "abas", "aba", "ábamos", "abais", "aban"], er: ["ía", "ías", "ía", "íamos", "íais", "ían"], ir: ["ía", "ías", "ía", "íamos", "íais", "ían"] },
+  futuro: { ar: ["aré", "arás", "ará", "aremos", "aréis", "arán"], er: ["eré", "erás", "erá", "eremos", "eréis", "erán"], ir: ["iré", "irás", "irá", "iremos", "iréis", "irán"] },
+  condicional: { ar: ["aría", "arías", "aría", "aríamos", "aríais", "arían"], er: ["ería", "erías", "ería", "eríamos", "eríais", "erían"], ir: ["iría", "irías", "iría", "iríamos", "iríais", "irían"] },
+  spres: { ar: ["e", "es", "e", "emos", "éis", "en"], er: ["a", "as", "a", "amos", "áis", "an"], ir: ["a", "as", "a", "amos", "áis", "an"] },
+  simperf: { ar: ["ara", "aras", "ara", "áramos", "arais", "aran"], er: ["iera", "ieras", "iera", "iéramos", "ierais", "ieran"], ir: ["iera", "ieras", "iera", "iéramos", "ierais", "ieran"] },
+  imper: { ar: [null, "a", null, null, "ad", null], er: [null, "e", null, null, "ed", null], ir: [null, "e", null, null, "id", null] },
 };
 
-const FULL_INFINITIVE_ENDINGS = {
-  futuro: ["é", "ás", "á", "emos", "éis", "án"],
-  condicional: ["ía", "ías", "ía", "íamos", "íais", "ían"],
-};
+const raizVB = (inf) => inf.slice(0, -2);
+const conjVB = (inf) => inf.slice(-2);
+const NUM_CONJ_VB = { ar: "1.ª conjugación", er: "2.ª conjugación", ir: "3.ª conjugación" };
+const participioVB = (inf) => raizVB(inf) + (conjVB(inf) === "ar" ? "ado" : "ido");
+const gerundioVB = (inf) => raizVB(inf) + (conjVB(inf) === "ar" ? "ando" : "iendo");
 
-function conjugate(infinitivo, terminacion, tenseKey, personIndex) {
-  if (tenseKey === "futuro" || tenseKey === "condicional") {
-    return infinitivo + FULL_INFINITIVE_ENDINGS[tenseKey][personIndex];
-  }
-  const stem = infinitivo.slice(0, -2);
-  return stem + TENSE_ENDINGS[tenseKey][terminacion][personIndex];
+// Forma verbal; null si no existe (imperativo fuera de tú/vosotros)
+function conjugaVB(inf, t, p) {
+  const i = PERSONAS_VB.indexOf(p);
+  const T = TIEMPOS_VB[t];
+  if (!T.simple) return `${HABER_VB[T.aux][i]} ${participioVB(inf)}`;
+  const d = DESIN_VB[t][conjVB(inf)][i];
+  return d == null ? null : raizVB(inf) + d;
 }
 
-function normalizeAnswer(str) {
-  return str
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim();
+// Todos los análisis posibles de cada forma (para no preguntar lo que es ambiguo)
+const ANALISIS_VB = {};
+VERBOS_VB.forEach((inf) => Object.keys(TIEMPOS_VB).forEach((t) => PERSONAS_VB.forEach((p) => {
+  const f = conjugaVB(inf, t, p);
+  if (f) (ANALISIS_VB[f] = ANALISIS_VB[f] || []).push({ inf, t, p });
+})));
+
+function describeVB(a) {
+  return `${PERSONA_NOMBRE_VB[a.p]} del ${nombreTiempoVB(a.t)}`;
+}
+function explicaFormaVB(forma, a, nivel = "altas") {
+  const todos = ANALISIS_VB[forma] || [a];
+  const T = TIEMPOS_VB[a.t];
+  const partes = T.simple
+    ? `raíz ${raizVB(a.inf)}- y desinencia -${forma.slice(raizVB(a.inf).length)}`
+    : `tiempo compuesto: «${forma.split(" ")[0]}» (verbo haber) + participio «${forma.split(" ")[1]}»`;
+  const otros = todos.filter((x) => (x.t !== a.t || x.p !== a.p) && tiemposNivelVB(nivel).includes(x.t));
+  return `«${forma}» (${partes}): ${describeVB(a)} del verbo ${a.inf} (${NUM_CONJ_VB[conjVB(a.inf)]}).${otros.length ? ` La misma forma sirve para ${otros.map(describeVB).join(" y ")}: lo aclara el sujeto.` : ""}`;
 }
 
-const PREDICATIVOCOPULATIVO_ENTRIES = [
-  { word: "Mi madre es profesora.", tipo: "Copulativo" },
-  { word: "El cielo está nublado.", tipo: "Copulativo" },
-  { word: "Los niños parecen cansados.", tipo: "Copulativo" },
-  { word: "María compra un regalo.", tipo: "Predicativo" },
-  { word: "El tren llega tarde.", tipo: "Predicativo" },
-  { word: "Estoy en casa.", tipo: "Predicativo" },
-  { word: "Los pájaros cantan.", tipo: "Predicativo" },
-  { word: "Esta sopa está deliciosa.", tipo: "Copulativo" },
-  { word: "El perro ladra mucho.", tipo: "Predicativo" },
-  { word: "Este ejercicio es muy difícil.", tipo: "Copulativo" },
+// ------------------------------------------------------------
+// Otros bancos
+// ------------------------------------------------------------
+// Formas no personales irregulares y formas compuestas
+const NO_PERSONALES_VB = [
+  ["roto", "Participio", "romper"], ["escrito", "Participio", "escribir"], ["hecho", "Participio", "hacer"], ["dicho", "Participio", "decir"],
+  ["visto", "Participio", "ver"], ["puesto", "Participio", "poner"], ["vuelto", "Participio", "volver"], ["abierto", "Participio", "abrir"],
+  ["leyendo", "Gerundio", "leer"], ["durmiendo", "Gerundio", "dormir"], ["pidiendo", "Gerundio", "pedir"], ["yendo", "Gerundio", "ir"],
+];
+// [infinitivo, forma que lo demuestra, regular]
+const REGULARES_VB = [
+  ["cantar", "canto, canté, cantaré", true], ["comer", "como, comí, comeré", true], ["vivir", "vivo, viví, viviré", true],
+  ["bailar", "bailo, bailé, bailaré", true], ["aprender", "aprendo, aprendí, aprenderé", true], ["subir", "subo, subí, subiré", true],
+  ["tener", "tengo (no «teno»), tuve, tendré", false], ["pedir", "pido (no «pedo»)", false], ["dormir", "duermo (no «dormo»)", false],
+  ["jugar", "juego (no «jugo»)", false], ["hacer", "hice (no «hací»), haré", false], ["poner", "pongo, puse, pondré", false],
+  ["contar", "cuento (no «conto»)", false], ["querer", "quiero, quise", false], ["salir", "salgo (no «salo»)", false],
+  ["ir", "voy, fui, iré", false], ["ser", "soy, fui, seré", false], ["decir", "digo, dije, diré", false],
+  ["saber", "sé, supe, sabré", false], ["venir", "vengo, vine, vendré", false],
+];
+const COPULATIVO_VB = [
+  ["Mi madre es profesora.", true, "es", "profesora"], ["El cielo está nublado.", true, "está", "nublado"], ["Los niños parecen cansados.", true, "parecen", "cansados"],
+  ["Esta sopa está deliciosa.", true, "está", "deliciosa"], ["Este ejercicio es muy difícil.", true, "es", "muy difícil"], ["Tu hermano parece simpático.", true, "parece", "simpático"],
+  ["Las ventanas están abiertas.", true, "están", "abiertas"], ["Pablo es de Sevilla.", true, "es", "de Sevilla"],
+  ["María compra un regalo.", false, "compra"], ["El tren llega tarde.", false, "llega"], ["Estoy en casa.", false, "estoy"],
+  ["Los pájaros cantan.", false, "cantan"], ["El perro ladra mucho.", false, "ladra"], ["La fiesta es en el patio.", false, "es"],
+  ["Mis abuelos están en la playa.", false, "están"], ["Lucía escribe una carta.", false, "escribe"],
 ];
 
-const MODE_GROUPS_VERBO = {
-  formas: {
-    pool: FORMAS_ENTRIES,
-    field: "forma",
-    question: (e) => `¿Qué tipo de forma verbal es "${e.word}"?`,
-    options: ["Infinitivo", "Gerundio", "Participio", "Forma personal"],
-  },
-  conjugacion: {
-    pool: CONJUGACION_ENTRIES,
-    field: "conjugacion",
-    question: (e) => `¿A qué conjugación pertenece "${e.word}"?`,
-    options: ["1ª conjugación", "2ª conjugación", "3ª conjugación"],
-  },
-  persona: {
-    pool: PERSONA_ENTRIES,
-    field: "label",
-    question: (e) => `¿Persona y número de "${e.word}"?`,
-    options: PERSONA_OPTIONS,
-  },
-  predicativocopulativo: {
-    pool: PREDICATIVOCOPULATIVO_ENTRIES,
-    field: "tipo",
-    question: (e) => `El verbo de "${e.word}" es...`,
-    options: ["Copulativo", "Predicativo"],
-  },
-};
+// ------------------------------------------------------------
+// Utilidades
+// ------------------------------------------------------------
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
 
 function shuffle(arr) {
   const copy = arr.slice();
@@ -168,39 +133,135 @@ function shuffle(arr) {
   }
   return copy;
 }
-
-function conjugarDistractors(verbo, tense, personIndex, correct) {
-  const candidates = [];
-  PERSONS.forEach((_, pIdx) => {
-    if (pIdx === personIndex) return;
-    candidates.push(conjugate(verbo.infinitivo, verbo.terminacion, tense.key, pIdx));
-  });
-  TENSES.forEach((t) => {
-    if (t.key === tense.key) return;
-    candidates.push(conjugate(verbo.infinitivo, verbo.terminacion, t.key, personIndex));
-  });
-  const unique = [...new Set(candidates)].filter((c) => c !== correct);
-  return shuffle(unique).slice(0, 3);
+const uniqVB = (arr) => [...new Set(arr)];
+const sinTildeVB = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const verbosNivelVB = (nivel) => (nivel === "acs" ? ACS_VERBOS_VB : VERBOS_VB);
+function formaAlAzarVB(nivel) {
+  for (;;) {
+    const inf = pick(verbosNivelVB(nivel));
+    const t = pick(tiemposNivelVB(nivel));
+    const p = pick(PERSONAS_VB);
+    const forma = conjugaVB(inf, t, p);
+    if (forma) return { inf, t, p, forma };
+  }
 }
+const opcionesVB = (correct, pool, n) => [correct, ...shuffle(uniqVB(pool).filter((x) => x !== correct)).slice(0, n - 1)];
+
+// ------------------------------------------------------------
+// Generadores
+// ------------------------------------------------------------
+function genAnalizaVB(nivel) {
+  const facetas = nivel === "acs" ? ["persona", "momento", "infinitivo"] : nivel === "altas" ? ["completo", "completo", "tiempo", "persona", "modo"] : ["persona", "tiempo", "modo", "simple", "conjugacion", "infinitivo"];
+  for (;;) {
+    const a = formaAlAzarVB(nivel);
+    const faceta = pick(facetas);
+    const todos = ANALISIS_VB[a.forma].filter((x) => x.inf === a.inf);
+    const valor = (x) => ({ persona: x.p, momento: TIEMPOS_VB[x.t].momento, tiempo: x.t, modo: TIEMPOS_VB[x.t].modo, simple: TIEMPOS_VB[x.t].simple, completo: x.t + x.p, conjugacion: 1, infinitivo: 1 }[faceta]);
+    if (uniqVB(todos.map(valor)).length > 1) continue;
+    const base = { displayHTML: a.forma, explain: explicaFormaVB(a.forma, a, nivel) };
+    const n = nivel === "acs" ? 3 : 4;
+    switch (faceta) {
+      case "persona":
+        return { ...base, instruction: `¿En qué persona y número está «${a.forma}»?`, options: opcionesVB(capVB(PERSONA_NOMBRE_VB[a.p]), PERSONAS_VB.map((p) => capVB(PERSONA_NOMBRE_VB[p])), n), correct: capVB(PERSONA_NOMBRE_VB[a.p]), hint: "Piensa qué pronombre le pondrías delante: yo, tú, él/ella (singular) o nosotros, vosotros, ellos (plural)." };
+      case "momento":
+        return { ...base, instruction: `¿«${a.forma}» habla del presente, del pasado o del futuro?`, options: ["Pasado", "Presente", "Futuro"], keepOrder: true, correct: TIEMPOS_VB[a.t].momento, hint: "Ponle delante «ayer», «hoy» o «mañana» y mira cuál encaja." };
+      case "tiempo": {
+        const correct = capVB(nombreTiempoVB(a.t));
+        const mismoModo = tiemposNivelVB(nivel).filter((t) => TIEMPOS_VB[t].modo === TIEMPOS_VB[a.t].modo || nivel === "altas").map((t) => capVB(nombreTiempoVB(t)));
+        return { ...base, instruction: `¿En qué tiempo está «${a.forma}»?`, options: opcionesVB(correct, mismoModo.length >= 4 ? mismoModo : tiemposNivelVB(nivel).map((t) => capVB(nombreTiempoVB(t))), 4), correct, hint: "Fíjate en la desinencia: -aba/-ía → pretérito imperfecto; -é/-í → pretérito perfecto simple; -ré → futuro; -ría → condicional; haber + participio → tiempo compuesto." };
+      }
+      case "modo":
+        return { ...base, instruction: `¿En qué modo está «${a.forma}»?`, options: ["Indicativo", "Subjuntivo", "Imperativo"], keepOrder: true, correct: capVB(TIEMPOS_VB[a.t].modo), hint: "Indicativo: hechos reales (canto). Subjuntivo: deseos o posibilidades, suele ir tras «que» (que cante). Imperativo: órdenes (¡canta!)." };
+      case "simple":
+        return { ...base, instruction: `¿«${a.forma}» es un tiempo simple o compuesto?`, options: ["Simple", "Compuesto"], keepOrder: true, correct: TIEMPOS_VB[a.t].simple ? "Simple" : "Compuesto", hint: "Los tiempos compuestos tienen dos palabras: el verbo haber + el participio (he cantado)." };
+      case "conjugacion":
+        return { ...base, instruction: `¿A qué conjugación pertenece «${a.forma}»?`, options: ["1.ª conjugación", "2.ª conjugación", "3.ª conjugación"], keepOrder: true, correct: NUM_CONJ_VB[conjVB(a.inf)], hint: "Busca su infinitivo: -ar → 1.ª, -er → 2.ª, -ir → 3.ª." };
+      case "infinitivo":
+        return { ...base, instruction: `¿A qué verbo (infinitivo) pertenece «${a.forma}»?`, options: opcionesVB(a.inf, [raizVB(a.inf) + "ar", raizVB(a.inf) + "er", raizVB(a.inf) + "ir", ...verbosNivelVB(nivel)], n), correct: a.inf, hint: "Quita la desinencia, quédate con la raíz y añade -ar, -er o -ir." };
+      default: {
+        const correct = capVB(describeVB(a));
+        const otras = [...PERSONAS_VB.map((p) => capVB(describeVB({ ...a, p }))), ...tiemposNivelVB(nivel).filter((t) => t !== "imper").map((t) => capVB(describeVB({ ...a, t })))];
+        return { ...base, instruction: `Analiza la forma verbal «${a.forma}».`, options: opcionesVB(correct, otras.filter((o) => !ANALISIS_VB[a.forma].some((x) => capVB(describeVB(x)) === o)), 4), correct, hint: "Di la persona y el número (¿quién?) y luego el tiempo y el modo (¿cuándo?, ¿real o deseo?)." };
+      }
+    }
+  }
+}
+
+function genFormasVB(nivel) {
+  const r = Math.random();
+  const TODAS = ["Infinitivo", "Gerundio", "Participio", "Forma personal"];
+  // ACS: tres opciones (la correcta y dos más), en el orden de siempre
+  const opcs = (correct) => {
+    if (nivel !== "acs") return TODAS;
+    const otras = shuffle(TODAS.filter((x) => x !== correct)).slice(0, 2);
+    return TODAS.filter((o) => o === correct || otras.includes(o));
+  };
+  const inf = pick(verbosNivelVB(nivel));
+  if (nivel !== "acs" && r < 0.2) {
+    const [w, tipo, de] = pick(NO_PERSONALES_VB);
+    return { instruction: `¿Qué tipo de forma verbal es «${w}»?`, displayHTML: w, options: opcs(tipo), keepOrder: true, correct: tipo, hint: "Infinitivo: -ar, -er, -ir. Gerundio: -ando, -iendo. Participio: -ado, -ido (o formas especiales como roto, escrito, hecho).", explain: `«${w}» es el ${tipo.toLowerCase()} de «${de}». Es ${tipo === "Participio" ? "un participio irregular: no termina en -ado ni en -ido" : "un gerundio irregular"}.` };
+  }
+  if (r < 0.4) {
+    const a = formaAlAzarVB(nivel);
+    return { instruction: `¿Qué tipo de forma verbal es «${a.forma}»?`, displayHTML: a.forma, options: opcs("Forma personal"), keepOrder: true, correct: "Forma personal", hint: "Las formas personales dicen quién hace la acción: cambian con yo, tú, él...", explain: `«${a.forma}» es una forma personal: ${describeVB(a)}.${TIEMPOS_VB[a.t].simple ? "" : " Aunque lleva un participio, el verbo haber indica la persona."}` };
+  }
+  const tipo = pick(["Infinitivo", "Gerundio", "Participio"]);
+  const w = tipo === "Infinitivo" ? inf : tipo === "Gerundio" ? gerundioVB(inf) : participioVB(inf);
+  const exp = { Infinitivo: "termina en -ar, -er o -ir y nombra la acción", Gerundio: "termina en -ando o -iendo y expresa una acción en desarrollo", Participio: "termina en -ado o -ido y expresa una acción terminada" }[tipo];
+  return { instruction: `¿Qué tipo de forma verbal es «${w}»?`, displayHTML: w, options: opcs(tipo), keepOrder: true, correct: tipo, hint: "Infinitivo: -ar, -er, -ir. Gerundio: -ando, -iendo. Participio: -ado, -ido.", explain: `«${w}» es un ${tipo.toLowerCase()}: ${exp}. No dice quién hace la acción, por eso es una forma no personal.` };
+}
+
+function genConjugarVB(nivel) {
+  const a = formaAlAzarVB(nivel);
+  // Pretérito imperfecto de subjuntivo: también vale la forma en -se (cantase)
+  const alt = a.t === "simperf" ? a.forma.replace(/ra(s|mos|is|n)?$/, "se$1") : null;
+  const distract = uniqVB([
+    ...PERSONAS_VB.map((p) => conjugaVB(a.inf, a.t, p)),
+    ...tiemposNivelVB(nivel).map((t) => conjugaVB(a.inf, t, a.p)),
+  ].filter((x) => x && x !== a.forma));
+  return {
+    input: true,
+    instruction: "Escribe la forma verbal:",
+    displayHTML: `Conjuga <strong>${a.inf}</strong> en ${nombreTiempoVB(a.t)}, persona <strong>${PRONOMBRE_VB[a.p]}</strong>`,
+    options: [a.forma, ...shuffle(distract).slice(0, nivel === "acs" ? 2 : 3)],
+    correct: a.forma,
+    accept: alt ? [alt] : [],
+    hint: TIEMPOS_VB[a.t].simple ? `Raíz ${raizVB(a.inf)}- + la desinencia de ese tiempo. Ejemplo con cantar: ${conjugaVB("cantar", a.t, a.p)}.` : `Tiempo compuesto: verbo haber (${HABER_VB[TIEMPOS_VB[a.t].aux][PERSONAS_VB.indexOf(a.p)]}) + participio (${participioVB(a.inf)}).`,
+    explain: explicaFormaVB(a.forma, a, nivel) + (alt ? ` También vale «${alt}».` : ""),
+  };
+}
+
+function genRegularVB() {
+  const [inf, prueba, reg] = pick(REGULARES_VB);
+  return { instruction: `¿«${inf}» es un verbo regular o irregular?`, displayHTML: inf, options: ["Regular", "Irregular"], keepOrder: true, correct: reg ? "Regular" : "Irregular", hint: "Conjúgalo en presente (yo), pretérito perfecto simple (yo) y futuro (yo). Si la raíz cambia o las desinencias no son las de cantar, comer o vivir, es irregular.", explain: reg ? `Es regular: ${prueba}. La raíz no cambia y las desinencias son las del modelo.` : `Es irregular: ${prueba}.` };
+}
+
+function genCopulativoVB() {
+  const [frase, cop, v, atributo] = pick(COPULATIVO_VB);
+  return { instruction: `¿El verbo «${v}» es copulativo o predicativo en esta oración?`, displayHTML: frase.replace(new RegExp(`(^|\\s)(${v})(?=[\\s.])`, "i"), '$1<span class="target-word">$2</span>'), options: ["Copulativo", "Predicativo"], keepOrder: true, correct: cop ? "Copulativo" : "Predicativo", hint: "Copulativo: ser, estar o parecer + un atributo que dice cómo es o cómo está el sujeto (se puede cambiar por «lo»).", explain: cop ? `Es copulativo: une el sujeto con el atributo «${atributo}» (se puede decir «lo ${v}»).` : /^(es|está|están|estoy)$/.test(v) ? `Es predicativo: aunque es «${v.startsWith("es") && v.length <= 2 ? "ser" : "estar"}», aquí no lleva atributo, sino un lugar o un momento (dónde o cuándo).` : `Es predicativo: «${v}» expresa una acción con significado propio.` };
+}
+
+const GENERADORES_VB = { analiza: genAnalizaVB, formas: genFormasVB, conjugar: genConjugarVB, regular: genRegularVB, copulativo: genCopulativoVB };
+const ACS_MODES_VB = ["analiza", "formas", "conjugar"];
 
 const VERBO_DIFFICULTY_EXPLANATIONS = {
   acs: {
     badge: "ACS · 2 cursos de retraso",
-    title: "Solo tipo de forma verbal",
-    text: "Para el alumnado con adaptación curricular significativa se trabaja solo distinguir infinitivo, gerundio, participio y forma personal, sin conjugaciones ni conjugar verbos.",
-    example: "«cantando» → Gerundio",
+    title: "Formas verbales, persona y tiempo en presente, pasado y futuro",
+    text: "Para el alumnado con adaptación curricular significativa se trabaja con diez verbos regulares en presente, pretérito perfecto simple y futuro: persona y número, si habla del pasado, el presente o el futuro, el infinitivo, las formas no personales y conjugar, con tres opciones como máximo.",
+    example: "«bailaré» → futuro, 1.ª persona del singular",
   },
   dislexia: {
     badge: "Dislexia",
     title: "Mismo nivel, lectura más cómoda",
-    text: "Se mantiene el mismo contenido, pero con una tipografía más legible para leer las palabras y frases.",
-    example: "«comido» → Participio → misma actividad, más fácil de leer",
+    text: "Se mantiene el mismo contenido, con una tipografía más legible. En «Conjugar» un fallo solo de tilde se da por bueno, avisando de la tilde que falta.",
+    example: "«canto» por «cantó» → se acepta y se avisa de la tilde",
   },
   tdah: {
     badge: "TDAH · Dificultades de atención",
     title: "Un solo tipo de pregunta cada vez",
-    text: "Se practica sin el modo «Mezcla», para no ir cambiando constantemente de tipo de pregunta y mantener mejor la atención.",
-    example: "Solo preguntas de «Tipo de forma verbal» hasta que cambies de modo tú mismo",
+    text: "Se practica sin el modo <strong>«Mezcla»</strong>, para no ir cambiando constantemente de tipo de pregunta y mantener mejor la atención.",
+    example: "Solo preguntas de «Analizar» hasta que cambies de modo tú mismo",
   },
   discalculia: {
     badge: "Discalculia",
@@ -210,15 +271,15 @@ const VERBO_DIFFICULTY_EXPLANATIONS = {
   },
   altas: {
     badge: "Altas capacidades",
-    title: "Predicativo o copulativo",
-    text: "Se practica directamente con el contenido más abstracto de 6º: distinguir si el verbo de una oración es predicativo o copulativo.",
-    example: "«El cielo está nublado.» → Copulativo",
+    title: "Análisis completo y todos los tiempos",
+    text: "Empieza en «Analizar» y pide el análisis completo (persona, número, tiempo y modo), con el condicional compuesto y el pretérito imperfecto de subjuntivo (cantara o cantase).",
+    example: "«comiéramos» → 1.ª persona del plural del pretérito imperfecto de subjuntivo",
   },
   disgrafia: {
     badge: "Disgrafía",
     title: "Conjugar verbos también se responde eligiendo",
-    text: "En el modo «Conjugar verbos», en vez de escribir la forma verbal se elige entre varias opciones, para no depender de la escritura.",
-    example: "Conjuga «cantar» en presente (yo) → elige entre canto / cantas / cantaba / cantaré",
+    text: "En el modo «Conjugar», en vez de escribir la forma verbal se elige entre varias opciones, para no depender de la escritura.",
+    example: "Conjuga «cantar» en presente (yo) → elige entre canto / cantas / canté / cantaré",
   },
 };
 
@@ -232,6 +293,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   renderDifficultyBox("difficulty-box", diff.get(), VERBO_DIFFICULTY_EXPLANATIONS);
 
+  if (document.getElementById("vb-tabla")) initExplore();
   if (document.getElementById("word-display")) initGame(diff, (fn) => restartCallbacks.push(fn));
 });
 
@@ -239,21 +301,76 @@ function initTabs() {
   const tabBtns = document.querySelectorAll(".tab-btn");
   const panels = {
     teoria: document.getElementById("tab-teoria"),
+    explora: document.getElementById("tab-explora"),
     practica: document.getElementById("tab-practica"),
   };
   if (tabBtns.length === 0) return;
 
   function activateTab(name) {
     tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-    Object.entries(panels).forEach(([key, el]) => el.classList.toggle("active", key === name));
+    Object.entries(panels).forEach(([key, el]) => el && el.classList.toggle("active", key === name));
   }
 
   tabBtns.forEach((btn) => btn.addEventListener("click", () => activateTab(btn.dataset.tab)));
-
-  const goBtn = document.getElementById("go-to-practice");
-  if (goBtn) goBtn.addEventListener("click", () => activateTab("practica"));
+  ["go-to-practice", "go-to-practice-2"].forEach((id) => {
+    const goBtn = document.getElementById(id);
+    if (goBtn) goBtn.addEventListener("click", () => activateTab("practica"));
+  });
 }
 
+// ============================================================
+// EXPLORA: conjugador con raíz y desinencia + analizador
+// ============================================================
+function chipsVB(cont, items, attr, onClick) {
+  cont.innerHTML = items.map((t, i) => `<button type="button" class="syllable-chip" data-${attr}="${i}">${t}</button>`).join("");
+  cont.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener("click", () => onClick(Number(b.dataset[attr]))));
+}
+const selVB = (cont, attr, i) => cont.querySelectorAll(`[data-${attr}]`).forEach((b) => b.classList.toggle("selected", Number(b.dataset[attr]) === i));
+
+function initExplore() {
+  const VERBOS = ["cantar", "comer", "vivir", "estudiar", "aprender", "subir"];
+  const TIEMPOS = Object.keys(TIEMPOS_VB);
+  const cv = document.getElementById("vb-verbo");
+  const ct = document.getElementById("vb-tiempo");
+  let vi = 0;
+  let ti = 0;
+  const render = () => {
+    const inf = VERBOS[vi];
+    const t = TIEMPOS[ti];
+    selVB(cv, "v", vi);
+    selVB(ct, "t", ti);
+    const filas = PERSONAS_VB.map((p) => {
+      const f = conjugaVB(inf, t, p);
+      if (!f) return "";
+      const html = TIEMPOS_VB[t].simple
+        ? `<span class="vb-raiz">${raizVB(inf)}</span><span class="vb-desin">${f.slice(raizVB(inf).length)}</span>`
+        : `<span class="vb-desin">${f.split(" ")[0]}</span> <span class="vb-raiz">${f.split(" ")[1]}</span>`;
+      return `<tr><td>${PRONOMBRE_VB[p]}</td><td>${html}</td></tr>`;
+    }).join("");
+    const T = TIEMPOS_VB[t];
+    document.getElementById("vb-tabla").innerHTML = `<p><strong>${capVB(nombreTiempoVB(t))}</strong> · ${t === "imper" ? "modo imperativo: <span class=\"vb-raiz\">raíz</span> + <span class=\"vb-desin\">desinencia</span>" : T.simple ? "tiempo simple: <span class=\"vb-raiz\">raíz</span> + <span class=\"vb-desin\">desinencia</span>" : "tiempo compuesto: <span class=\"vb-desin\">haber</span> + <span class=\"vb-raiz\">participio</span>"}${t === "imper" ? " · solo tiene formas para tú y vosotros" : ""}</p><table class="rules-table">${filas}</table>`;
+  };
+  chipsVB(cv, VERBOS, "v", (i) => { vi = i; render(); });
+  chipsVB(ct, TIEMPOS.map((t) => capVB(nombreTiempoVB(t))), "t", (i) => { ti = i; render(); });
+  render();
+
+  const inp = document.getElementById("vb-analiza-input");
+  const out = document.getElementById("vb-analiza");
+  const analiza = () => {
+    const f = inp.value.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!f) return;
+    const res = ANALISIS_VB[f];
+    if (res) out.innerHTML = explicaFormaVB(f, res[0]);
+    else if (Object.keys(ANALISIS_VB).some((k) => sinTildeVB(k) === sinTildeVB(f))) out.innerHTML = `Revisa la tilde: ${Object.keys(ANALISIS_VB).filter((k) => sinTildeVB(k) === sinTildeVB(f)).map((k) => `«${k}»`).join(" o ")}.`;
+    else out.innerHTML = `No encuentro «${f}». Prueba con una forma de estos verbos: ${VERBOS_VB.slice(0, 8).join(", ")}...`;
+  };
+  document.getElementById("vb-analiza-btn").addEventListener("click", analiza);
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") analiza(); });
+}
+
+// ============================================================
+// PRÁCTICA
+// ============================================================
 function initGame(diff, registerRestart) {
   const els = {
     card: document.getElementById("practica-verbo"),
@@ -261,41 +378,44 @@ function initGame(diff, registerRestart) {
     instructions: document.getElementById("instructions"),
     wordDisplay: document.getElementById("word-display"),
     answerButtons: document.getElementById("answer-buttons"),
-    conjugarRow: document.getElementById("conjugar-input-row"),
-    conjugarInput: document.getElementById("conjugar-input"),
-    conjugarCheckBtn: document.getElementById("conjugar-check-btn"),
+    inputRow: document.getElementById("conjugar-input-row"),
+    input: document.getElementById("conjugar-input"),
+    checkBtn: document.getElementById("conjugar-check-btn"),
     feedback: document.getElementById("feedback"),
     nextBtn: document.getElementById("next-word"),
+    hintBtn: document.getElementById("hint-btn"),
+    hintBox: document.getElementById("hint-box"),
     scoreOk: document.getElementById("score-ok"),
     scoreKo: document.getElementById("score-ko"),
   };
 
-  const choiceModeKeys = Object.keys(MODE_GROUPS_VERBO);
-  const allModeKeys = [...choiceModeKeys, "conjugar"];
   let scoreOk = 0;
   let scoreKo = 0;
-  let mode = "formas";
+  let mode = "analiza";
   let current;
-  let lastWord = "";
+  let answered = false;
+  let lastKey = "";
+
+  function nivel() {
+    if (diff.is("acs")) return "acs";
+    if (diff.is("altas")) return "altas";
+    return "normal";
+  }
+
+  function setActiveMode(m) {
+    mode = m;
+    els.modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
+  }
 
   function applyDifficultyUI() {
-    const easyOnly = diff.is("acs");
-    els.modeBtns.forEach((b) => (b.disabled = easyOnly));
-
-    const mezclaBtn = [...els.modeBtns].find((b) => b.dataset.mode === "mezcla");
-    if (mezclaBtn) mezclaBtn.disabled = easyOnly || diff.is("tdah");
-
-    if (easyOnly) {
-      mode = "formas";
-      els.modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === "formas"));
-    } else if (diff.is("altas")) {
-      mode = "predicativocopulativo";
-      els.modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === "predicativocopulativo"));
-    } else if (diff.is("tdah") && mode === "mezcla") {
-      mode = "formas";
-      els.modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === "formas"));
-    }
-
+    const acs = diff.is("acs");
+    els.modeBtns.forEach((b) => {
+      const m = b.dataset.mode;
+      b.disabled = (acs && m !== "mezcla" && !ACS_MODES_VB.includes(m)) || (m === "mezcla" && diff.is("tdah"));
+    });
+    if (acs && mode !== "mezcla" && !ACS_MODES_VB.includes(mode)) setActiveMode("analiza");
+    else if (diff.is("altas")) setActiveMode("analiza");
+    else if (diff.is("tdah") && mode === "mezcla") setActiveMode("analiza");
     if (els.card) els.card.classList.toggle("difficulty-readable", diff.is("dislexia"));
   }
 
@@ -304,82 +424,44 @@ function initGame(diff, registerRestart) {
     startRound();
   });
 
-  function pickConjugarQuestion() {
-    const verbo = CONJUGAR_VERBOS[Math.floor(Math.random() * CONJUGAR_VERBOS.length)];
-    const tense = TENSES[Math.floor(Math.random() * TENSES.length)];
-    const personIndex = Math.floor(Math.random() * PERSONS.length);
-    const person = PERSONS[personIndex];
-    const correct = conjugate(verbo.infinitivo, verbo.terminacion, tense.key, personIndex);
-    return { kind: "conjugar", verbo, tense, person, correct };
-  }
-
   function pickQuestion() {
-    const groupKey = mode === "mezcla" ? allModeKeys[Math.floor(Math.random() * allModeKeys.length)] : mode;
-    if (groupKey === "conjugar") return pickConjugarQuestion();
-
-    const group = MODE_GROUPS_VERBO[groupKey];
-    let entry;
+    let q;
+    let tries = 0;
     do {
-      entry = group.pool[Math.floor(Math.random() * group.pool.length)];
-    } while (group.pool.length > 1 && entry.word === lastWord);
-    lastWord = entry.word;
-    return { kind: "choice", entry, group };
+      const m = mode === "mezcla" ? pick(diff.is("acs") ? ACS_MODES_VB : Object.keys(GENERADORES_VB)) : mode;
+      q = GENERADORES_VB[m](nivel());
+      tries++;
+    } while (q.displayHTML + q.correct === lastKey && tries < 10);
+    lastKey = q.displayHTML + q.correct;
+    return q;
   }
 
   function startRound() {
     current = pickQuestion();
+    answered = false;
+    const escribir = current.input && !diff.is("disgrafia");
+    els.instructions.textContent = current.input && !escribir ? "Elige la forma verbal correcta:" : current.instruction;
+    els.wordDisplay.innerHTML = current.displayHTML;
 
     els.feedback.classList.remove("show", "ok", "ko");
     els.feedback.innerHTML = "";
     els.nextBtn.style.display = "none";
-
-    if (current.kind === "conjugar") {
-      els.wordDisplay.innerHTML = `Conjuga <strong>${current.verbo.infinitivo}</strong> en ${current.tense.label} (${current.person.label})`;
-
-      if (diff.is("disgrafia")) {
-        els.conjugarRow.style.display = "none";
-        els.answerButtons.style.display = "";
-        els.instructions.textContent = "Elige la forma verbal correcta:";
-
-        const options = shuffle([current.correct, ...conjugarDistractors(current.verbo, current.tense, current.person && PERSONS.indexOf(current.person), current.correct)]);
-        els.answerButtons.innerHTML = "";
-        options.forEach((opt) => {
-          const btn = document.createElement("button");
-          btn.className = "syllable-chip";
-          btn.textContent = opt;
-          btn.addEventListener("click", () => chooseConjugarChoice(opt, btn));
-          els.answerButtons.appendChild(btn);
-        });
-        return;
-      }
-
-      els.answerButtons.style.display = "none";
-      els.answerButtons.innerHTML = "";
-      els.conjugarRow.style.display = "";
-      els.instructions.textContent = "Escribe la forma verbal correcta:";
-      els.conjugarInput.value = "";
-      els.conjugarInput.disabled = false;
-      els.conjugarInput.classList.remove("correct", "incorrect");
-      els.conjugarInput.focus();
-      return;
-    }
-
-    els.answerButtons.style.display = "";
-    els.conjugarRow.style.display = "none";
-    els.instructions.textContent = "Responde:";
-    els.wordDisplay.textContent = current.group.question(current.entry);
-
-    const correct = current.entry[current.group.field];
-    let options = current.group.options.slice();
-    if (options.length > 4) {
-      const others = options.filter((o) => o !== correct);
-      options = shuffle([correct, ...shuffle(others).slice(0, 3)]);
-    } else {
-      options = shuffle(options);
-    }
+    els.hintBox.classList.remove("show");
+    els.hintBox.innerHTML = "";
+    els.hintBtn.disabled = false;
 
     els.answerButtons.innerHTML = "";
-    options.forEach((opt) => {
+    els.answerButtons.style.display = escribir ? "none" : "";
+    els.inputRow.style.display = escribir ? "" : "none";
+    if (escribir) {
+      els.input.value = "";
+      els.input.disabled = false;
+      els.checkBtn.disabled = false;
+      els.input.classList.remove("correct", "incorrect");
+      els.input.focus();
+      return;
+    }
+    (current.keepOrder ? current.options : shuffle(current.options)).forEach((opt) => {
       const btn = document.createElement("button");
       btn.className = "syllable-chip";
       btn.textContent = opt;
@@ -388,104 +470,113 @@ function initGame(diff, registerRestart) {
     });
   }
 
-  function checkConjugar() {
-    if (els.conjugarInput.value.trim() === "") return;
-
-    const isCorrect = normalizeAnswer(els.conjugarInput.value) === normalizeAnswer(current.correct);
-
+  function finish(isCorrect, titulo, extra) {
+    answered = true;
     if (isCorrect) scoreOk++;
     else scoreKo++;
     AppProgress.record("verbo", isCorrect);
     els.scoreOk.textContent = scoreOk;
     els.scoreKo.textContent = scoreKo;
-
-    els.conjugarInput.disabled = true;
-    els.conjugarInput.classList.add(isCorrect ? "correct" : "incorrect");
-
-    const titleText = isCorrect ? "Correcto" : "No era esa";
+    els.hintBtn.disabled = true;
     els.feedback.classList.add("show", isCorrect ? "ok" : "ko");
-    els.feedback.innerHTML = `<p class="feedback-title">${titleText}</p><p>${current.verbo.infinitivo} (${current.tense.label}, ${current.person.label}) → <strong>${current.correct}</strong>.</p>`;
-
-    els.nextBtn.style.display = "";
-  }
-
-  function chooseConjugarChoice(chosen, btn) {
-    const isCorrect = chosen === current.correct;
-
-    if (isCorrect) scoreOk++;
-    else scoreKo++;
-    AppProgress.record("verbo", isCorrect);
-    els.scoreOk.textContent = scoreOk;
-    els.scoreKo.textContent = scoreKo;
-
-    const allBtns = els.answerButtons.querySelectorAll(".syllable-chip");
-    allBtns.forEach((b) => {
-      b.disabled = true;
-      if (b.textContent === current.correct) b.classList.add("correct");
-      else if (b === btn && !isCorrect) b.classList.add("incorrect");
-    });
-
-    const titleText = isCorrect ? "Correcto" : "No era esa";
-    els.feedback.classList.add("show", isCorrect ? "ok" : "ko");
-    els.feedback.innerHTML = `<p class="feedback-title">${titleText}</p><p>${current.verbo.infinitivo} (${current.tense.label}, ${current.person.label}) → <strong>${current.correct}</strong>.</p>`;
-
+    els.feedback.innerHTML = `<p class="feedback-title">${titulo}</p><p>${extra ? extra + " " : ""}${current.explain}</p>`;
     els.nextBtn.style.display = "";
   }
 
   function chooseAnswer(chosen, btn) {
-    const correct = current.entry[current.group.field];
+    const correct = current.correct;
     const isCorrect = chosen === correct;
-
-    if (isCorrect) scoreOk++;
-    else scoreKo++;
-    AppProgress.record("verbo", isCorrect);
-    els.scoreOk.textContent = scoreOk;
-    els.scoreKo.textContent = scoreKo;
-
-    const allBtns = els.answerButtons.querySelectorAll(".syllable-chip");
-    allBtns.forEach((b) => {
+    els.answerButtons.querySelectorAll(".syllable-chip").forEach((b) => {
       b.disabled = true;
       if (b.textContent === correct) b.classList.add("correct");
       else if (b === btn && !isCorrect) b.classList.add("incorrect");
     });
+    finish(isCorrect, isCorrect ? "Correcto" : `No era esa: es «${correct}»`);
+  }
 
-    const titleText = isCorrect ? "Correcto" : "No era esa";
-
-    els.feedback.classList.add("show", isCorrect ? "ok" : "ko");
-    els.feedback.innerHTML = `<p class="feedback-title">${titleText}</p><p>"${current.entry.word}" → <strong>${correct}</strong>.</p>`;
-
-    els.nextBtn.style.display = "";
+  function checkInput() {
+    if (answered) return;
+    const v = els.input.value.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!v) return;
+    const validas = [current.correct, ...(current.accept || [])];
+    const exacta = validas.includes(v);
+    const soloTilde = !exacta && validas.some((x) => sinTildeVB(x) === sinTildeVB(v));
+    const isCorrect = exacta || (soloTilde && diff.is("dislexia"));
+    els.input.disabled = true;
+    els.checkBtn.disabled = true;
+    els.input.classList.add(isCorrect ? "correct" : "incorrect");
+    const titulo = exacta ? "Correcto" : soloTilde ? (isCorrect ? `Casi perfecto: se escribe «${current.correct}»` : `Cuidado con la tilde: se escribe «${current.correct}»`) : `No es correcto: es «${current.correct}»`;
+    const extra = soloTilde ? "La tilde cambia la palabra (canto/cantó, cantara/cantará), por eso cuenta." : "";
+    finish(isCorrect, titulo, extra);
   }
 
   els.modeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      els.modeBtns.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      mode = btn.dataset.mode;
+      setActiveMode(btn.dataset.mode);
       startRound();
     });
   });
-
-  els.conjugarCheckBtn.addEventListener("click", checkConjugar);
-  els.conjugarInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") checkConjugar();
+  els.hintBtn.addEventListener("click", () => {
+    els.hintBox.innerHTML = `<strong>Pista:</strong> ${current.hint}`;
+    els.hintBox.classList.add("show");
   });
-
+  els.checkBtn.addEventListener("click", checkInput);
+  els.input.addEventListener("keydown", (e) => { if (e.key === "Enter") checkInput(); });
   els.nextBtn.addEventListener("click", startRound);
 
   applyDifficultyUI();
   startRound();
 }
 
+// ---------------- Ficha ----------------
+// Recorrido fijo y variado por verbos, tiempos y personas (sin formas ambiguas)
+function muestraVB(nivel, n) {
+  const out = [];
+  const verbos = verbosNivelVB(nivel);
+  const tiempos = tiemposNivelVB(nivel);
+  for (let k = 0; out.length < n && k < 400; k++) {
+    const inf = verbos[(k * 7) % verbos.length];
+    const t = tiempos[(k * 5) % tiempos.length];
+    const p = PERSONAS_VB[(k * 11) % 6];
+    const f = conjugaVB(inf, t, p);
+    if (f && ANALISIS_VB[f].filter((x) => x.inf === inf).length === 1 && !out.some((o) => o.forma === f)) out.push({ inf, t, p, forma: f });
+  }
+  return out;
+}
+function fichaAnalizaVB(nivel) {
+  return muestraVB(nivel, 24).map((a) => nivel === "acs"
+    ? { pregunta: `¿En qué persona y número está «${a.forma}»? ¿Habla del pasado, del presente o del futuro?`, respuesta: `${capVB(PERSONA_NOMBRE_VB[a.p])}; ${TIEMPOS_VB[a.t].momento.toLowerCase()} (verbo ${a.inf}).`, opciones: ["Pasado", "Presente", "Futuro", "Singular", "Plural"] }
+    : { pregunta: `Analiza la forma verbal «${a.forma}»: persona, número, tiempo, modo e infinitivo.`, respuesta: explicaFormaVB(a.forma, a, nivel), opciones: [capVB(describeVB(a)), capVB(describeVB({ ...a, p: a.p === "1s" ? "3p" : "1s" })), capVB(describeVB({ ...a, t: a.t === "presente" ? "futuro" : "presente" }))] });
+}
+function fichaConjugarVB(nivel) {
+  return muestraVB(nivel, 30).slice(6).map((a) => ({
+    pregunta: `Conjuga el verbo ${a.inf} en ${nombreTiempoVB(a.t)}, persona ${PRONOMBRE_VB[a.p]}: ________`,
+    respuesta: `${a.forma}.`,
+    opciones: uniqVB([a.forma, ...PERSONAS_VB.map((p) => conjugaVB(a.inf, a.t, p)).filter(Boolean)]).slice(0, 4),
+  }));
+}
+function fichaFormasVB(nivel) {
+  const verbos = verbosNivelVB(nivel).slice(0, 8);
+  const items = verbos.map((inf, i) => [[inf, "Infinitivo"], [gerundioVB(inf), "Gerundio"], [participioVB(inf), "Participio"]][i % 3]);
+  const todos = [...items, ...muestraVB(nivel, 4).map((a) => [a.forma, "Forma personal"]), ...(nivel === "acs" ? [] : NO_PERSONALES_VB.map(([w, t]) => [w, t]))];
+  return todos.map(([w, t]) => ({ pregunta: `¿Qué tipo de forma verbal es «${w}»? (infinitivo, gerundio, participio o forma personal)`, respuesta: `${t}.`, opciones: ["Infinitivo", "Gerundio", "Participio", "Forma personal"] }));
+}
+const fichaModoVB = (pool) => ({ pool, field: "respuesta", question: (e) => e.pregunta, selfContained: true, answerFn: (e) => e.respuesta, optionsFn: (e) => e.opciones });
+
 registerLenguaFicha("verbo", {
   label: "El verbo",
-  resumen: "El verbo expresa una acción, un estado o un proceso, y se conjuga según la persona, el número, el tiempo y el modo.",
-  easyMode: "formas",
-  altasMode: "predicativocopulativo",
+  resumen: "El verbo expresa acciones, estados o procesos. Tiene raíz y desinencia, y la desinencia indica persona, número, tiempo y modo (indicativo, subjuntivo o imperativo). Los tiempos compuestos se forman con haber + participio.",
+  easyMode: "acs",
+  altasMode: "altas",
+  defaultMode: ["formas", "analiza", "conjugar"],
+  porCurso: { 6: ["analiza", "conjugar", "regular", "copulativo"] },
   pools: {
-    formas: { pool: FORMAS_ENTRIES, field: "forma", question: (e) => `¿Qué tipo de forma verbal es "${e.word}"?`, selfContained: true, options: ["Infinitivo", "Gerundio", "Participio", "Forma personal"] },
-    conjugacion: { pool: CONJUGACION_ENTRIES, field: "conjugacion", question: (e) => `¿A qué conjugación pertenece "${e.word}"?`, selfContained: true, options: ["1ª conjugación", "2ª conjugación", "3ª conjugación"] },
-    persona: { pool: PERSONA_ENTRIES, field: "label", question: (e) => `¿Persona y número de "${e.word}"?`, selfContained: true, options: PERSONA_OPTIONS },
-    predicativocopulativo: { pool: PREDICATIVOCOPULATIVO_ENTRIES, field: "tipo", question: (e) => `El verbo de "${e.word}" es...`, selfContained: true, options: ["Copulativo", "Predicativo"] },
+    acs: fichaModoVB([...fichaFormasVB("acs"), ...fichaAnalizaVB("acs"), ...fichaConjugarVB("acs")]),
+    formas: fichaModoVB(fichaFormasVB("normal")),
+    analiza: fichaModoVB(fichaAnalizaVB("normal")),
+    conjugar: fichaModoVB(fichaConjugarVB("normal")),
+    regular: fichaModoVB(REGULARES_VB.map(([inf, prueba, reg]) => ({ pregunta: `¿«${inf}» es un verbo regular o irregular? Demuéstralo conjugándolo.`, respuesta: `${reg ? "Regular" : "Irregular"}: ${prueba}.`, opciones: ["Regular", "Irregular"] }))),
+    copulativo: fichaModoVB(COPULATIVO_VB.map(([frase, cop, v, atr]) => ({ pregunta: `En «${frase}», ¿el verbo «${v}» es copulativo o predicativo?`, respuesta: cop ? `Copulativo: lleva el atributo «${atr}».` : "Predicativo: no lleva atributo.", opciones: ["Copulativo", "Predicativo"] }))),
+    altas: fichaModoVB([...fichaAnalizaVB("altas"), ...fichaConjugarVB("altas").slice(0, 10)]),
   },
 });
