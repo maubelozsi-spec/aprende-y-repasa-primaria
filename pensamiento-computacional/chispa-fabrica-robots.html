@@ -966,7 +966,23 @@ function redeemCode(txt){
 }
 const allLevels = c => LEVELS[c];
 function doneCount(c){ return allLevels(c).filter(l=>S.progress[c][l.id]).length; }
-function isUnlocked(c, idx){ if(S.settings.unlockAll) return true; if(idx===0) return true; const all=allLevels(c); return !!S.progress[c][all[idx-1].id]; }
+// Retos de la zona del Guardián que aún no se han superado: el Guardián
+// solo se abre con los 5 superados (aunque el reto 5 se haya pasado por
+// código, por la nube o con «Desbloquear todos» activado antes).
+function retosPendientes(c, idx){ const all=allLevels(c), z=all[idx].zona; return all.filter(l=>l.zona===z && !l.boss && !S.progress[c][l.id]); }
+function isUnlocked(c, idx){
+  if(S.settings.unlockAll) return true;
+  const all=allLevels(c);
+  if(all[idx].boss) return retosPendientes(c, idx).length===0;
+  if(idx===0) return true;
+  return !!S.progress[c][all[idx-1].id];
+}
+function avisoBloqueo(c, idx){
+  const all=allLevels(c);
+  if(!all[idx].boss) return 'Primero supera el reto anterior';
+  const f=retosPendientes(c, idx).map(l=>l.nz);
+  return 'Para luchar contra el Guardián te falta superar ' + (f.length>1 ? 'los retos '+f.slice(0,-1).join(', ')+' y '+f[f.length-1] : 'el reto '+f[0]);
+}
 function zoneUnlocked(c, z){ return S.settings.unlockAll || z===0 || !!S.progress[c][zonasDe(c)[z-1].boss.id]; }
 function zoneDone(c, z){ return allLevels(c).filter(l=>l.zona===z).every(l=>S.progress[c][l.id]); }
 // Zona por la que va: la del primer reto abierto y sin superar.
@@ -1131,7 +1147,7 @@ function showMap(c, z){
     const st = S.progress[c][l.id], un = isUnlocked(c,i);
     const n = h('button',{class:'node'+(st?' done':'')+(un?'':' locked')+(l.boss?' boss':'')+(i===firstOpen?' current':''),
       style:`left:${NODE_POS[k][0]}%;top:${NODE_POS[k][1]}%`, 'aria-label':l.title,
-      onclick:()=>{ if(!un){ beep('bad'); toast('Primero supera el reto anterior'); return; } beep('tap'); showLevel(c,i); }},
+      onclick:()=>{ if(!un){ beep('bad'); toast(avisoBloqueo(c,i)); return; } beep('tap'); showLevel(c,i); }},
       l.boss ? h('span',{style:'line-height:0'}, svgEl(robotSVG('#fff',54,'boss'))) : h('span',{}, un? String(k+1) : '🔒'),
       h('span',{class:'stars'}, st ? '⭐'.repeat(st) : ''),
       h('span',{class:'lbl'}, l.boss?'Guardián':l.title)
@@ -1220,6 +1236,7 @@ function showTutorial(c){
 
 /* ================= pantalla de reto ================= */
 function showLevel(c, idx){
+  if(!isUnlocked(c, idx)){ toast(avisoBloqueo(c, idx)); return showMap(c, allLevels(c)[idx].zona); }
   screen(c);
   const C = CICLOS[c], lv = allLevels(c)[idx];
   const ctx = { c, idx, lv, C, fails:0, usedSolution:false };
@@ -1301,6 +1318,8 @@ function finishLevel(ctx, stars){
         h('button',{class:'btn',onclick:()=>{ov.remove(); showMap(c, zi);}},'🗺️ Mapa'),
         next==null ? null
           : lv.boss ? h('button',{class:'btn primary',onclick:()=>{ov.remove(); showMap(c, zi+1);}}, `Ir a la Zona ${zi+2} ➜`)
+          : all[next].boss && !isUnlocked(c,next) ? (()=>{ const p=retosPendientes(c,next)[0]; const pi=all.indexOf(p);
+              return h('button',{class:'btn primary',onclick:()=>{ov.remove(); showLevel(c,pi);}}, `Te falta el reto ${p.nz} ➜`); })()
           : h('button',{class:'btn primary',onclick:()=>{ov.remove(); showLevel(c,next);}}, all[next].boss?'⚔️ Ir al Guardián':'Siguiente reto ➜')
       )));
   document.body.append(ov); cleanup.push(()=>ov.remove());
@@ -1990,7 +2009,7 @@ function zonasManual(c){
   return h('div',{},
     h('h3',{},'🗺️ Las 6 zonas'),
     h('ol',{class:'steps'}, ZONES[c].map((nombre,i)=>h('li',{}, h('span',{}, h('b',{}, nombre), ' — ', ZONAS_MANUAL[c][i])))),
-    h('p',{class:'muted'},'Cada zona tiene 5 retos y un Guardián. Al vencer al Guardián se abre la zona siguiente.'));
+    h('p',{class:'muted'},'Cada zona tiene 5 retos y un Guardián. El Guardián se abre cuando has superado los 5 retos, y al vencerlo se abre la zona siguiente.'));
 }
 function showManual(tab){
   screen(null);
