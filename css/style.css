@@ -3791,3 +3791,11 @@ table.rules-table.ro-lugares th, table.rules-table.ro-lugares td { text-align: c
 /* Determinantes */
 .det-resultado { font-size: 1.25rem; text-align: center; }
 #det-frase { line-height: 2.4; }
+
+/* Verbo */
+.vb-raiz { color: #1d4ed8; font-weight: 700; }
+.vb-desin { color: #b45309; font-weight: 700; }
+#vb-tabla .rules-table { max-width: 360px; margin: 8px auto; }
+#vb-analiza-input { width: 220px; max-width: 100%; font-size: 1.1rem; }
+.tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
