@@ -3787,3 +3787,7 @@ table.rules-table.ro-lugares th, table.rules-table.ro-lugares td { text-align: c
 
 /* Adjetivo */
 .adj-resultado { font-size: 1.25rem; font-weight: 700; text-align: center; }
+
+/* Determinantes */
+.det-resultado { font-size: 1.25rem; text-align: center; }
+#det-frase { line-height: 2.4; }
